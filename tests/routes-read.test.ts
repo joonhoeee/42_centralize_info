@@ -19,6 +19,7 @@ const req = new Request("http://localhost/api/x");
 const user = (login: string) => getUser(req, { params: Promise.resolve({ login }) });
 
 beforeEach(() => {
+  vi.stubEnv("FT_PHOTOS", "on");
   clearAll();
   session.value = { userId: 101, login: "alice" };
   ft.get.mockReset();

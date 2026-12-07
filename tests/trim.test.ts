@@ -5,6 +5,10 @@ import locations from "./fixtures/locations.json";
 import events from "./fixtures/events.json";
 import exams from "./fixtures/exams.json";
 
+// Photos are off unless FT_PHOTOS=on (42's image server only serves a logged-in intra browser).
+beforeEach(() => vi.stubEnv("FT_PHOTOS", "on"));
+afterEach(() => vi.unstubAllEnvs());
+
 test("toOccupants keeps host, login, small photo and start time; missing photo → null", () => {
   expect(toOccupants(locations)).toEqual([
     { host: "u82z05s02", login: "alice", photo: "https://cdn.example/small_alice.jpg", since: "2026-12-07T01:00:00.000Z" },
@@ -63,4 +67,11 @@ test("toProfile lists skills highest first and never includes phone", () => {
 
 test("toProfile on a bare user: empty skills, empty finished, cursus name shown", () => {
   expect(toProfile(bare)).toMatchObject({ login: "bob", fullName: "Bob Lee", skills: [], finished: [], inProgress: [], cursusName: "C Piscine", photo: null, host: null });
+});
+
+test("by default no photo addresses are sent, so the page draws initials instead of broken images", () => {
+  vi.stubEnv("FT_PHOTOS", "");
+  expect(toOccupants(locations).map((o) => o.photo)).toEqual([null, null, null]);
+  expect(toMe(full, [], []).photo).toBeNull();
+  expect(toProfile(full).photo).toBeNull();
 });

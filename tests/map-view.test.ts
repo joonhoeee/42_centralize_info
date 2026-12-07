@@ -1,4 +1,4 @@
-import { defaultFloor, seatsWithOccupants } from "@/lib/view";
+import { defaultFloor, seatsWithOccupants, tileHue } from "@/lib/view";
 import { FLOORS } from "@/lib/layout";
 
 const occ = (host: string, login: string) => ({ host, login, photo: null, since: "2026-12-07T01:00:00.000Z" });
@@ -19,4 +19,14 @@ test("seatsWithOccupants returns every seat of the floor, with occupants only wh
 test("two sessions on one host are both attached to that seat", () => {
   const rows = seatsWithOccupants(gf, [occ("u82z05s02", "alice"), occ("u82z05s02", "carol")]);
   expect(rows.find((r) => r.seat.host === "u82z05s02")!.occupants.map((o) => o.login)).toEqual(["alice", "carol"]);
+});
+
+test("tileHue gives each login a steady colour", () => {
+  expect(tileHue("alice")).toBe(tileHue("alice"));
+  expect(tileHue("alice")).not.toBe(tileHue("bob"));
+  for (const login of ["alice", "bob", "hbinti-d", "x"]) {
+    expect(tileHue(login)).toBeGreaterThanOrEqual(0);
+    expect(tileHue(login)).toBeLessThan(360);
+    expect(Number.isInteger(tileHue(login))).toBe(true);
+  }
 });

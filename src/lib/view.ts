@@ -42,6 +42,13 @@ export function seatsWithOccupants(floor: Floor, occ: Occupant[]): { seat: Seat;
   return floor.seats.map((seat) => ({ seat, occupants: byHost.get(seat.host) ?? [] }));
 }
 
+/** A steady colour (hue 0-359) for a login, so each person's initials tile is easy to tell apart. */
+export function tileHue(login: string): number {
+  let hash = 0;
+  for (const ch of login) hash = (hash * 31 + ch.charCodeAt(0)) % 360;
+  return hash;
+}
+
 /** One row per skill for the profile view: level to two decimals and its percentage bar. */
 export function skillRows(skills: Profile["skills"]): { name: string; levelText: string; percent: number }[] {
   return skills.map((s) => ({ name: s.name, levelText: s.level.toFixed(2), percent: skillPercent(s.level).percent }));

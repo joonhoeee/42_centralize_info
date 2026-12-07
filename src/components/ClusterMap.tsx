@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { FLOORS, countByFloor, unmapped } from "@/lib/layout";
 import type { ApiError, Envelope, FloorId, Occupant, Seat } from "@/lib/types";
-import { defaultFloor, seatsWithOccupants } from "@/lib/view";
+import { defaultFloor, seatsWithOccupants, tileHue } from "@/lib/view";
 import { CardStatus } from "./CardStatus";
 
 type Props = {
@@ -32,7 +32,7 @@ function SeatShape({ seat, occupants, mine }: { seat: Seat; occupants: Occupant[
     <g transform={transform}>
       <a href={`/u/${first.login}`}>
         <title>{occupants.map((o) => o.login).join(", ") + ` · ${seat.host}`}</title>
-        <rect {...box} className="seat taken" />
+        <rect {...box} className="seat taken" style={{ fill: `hsl(${tileHue(first.login)} 45% 42%)` }} />
         {first.photo ? (
           <image {...box} href={first.photo} preserveAspectRatio="xMidYMid slice" />
         ) : (
