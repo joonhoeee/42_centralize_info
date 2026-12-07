@@ -6,6 +6,7 @@ import { messageFor } from "@/lib/messages";
 import type { ApiError, Envelope, Profile } from "@/lib/types";
 import { skillRows } from "@/lib/view";
 import { PersonSummary } from "./PersonSummary";
+import { ProjectsCard } from "./ProjectsCard";
 import { SkillsRadar } from "./SkillsRadar";
 import { useNow } from "./usePolling";
 
@@ -47,8 +48,6 @@ export function ProfileView({ login, raw }: { login: string | null; raw: string 
 function Details({ p }: { p: Profile }) {
   // The bars list the skills this student has started; the radar above shows all of them.
   const skills = skillRows(p.skills.filter((s) => s.level > 0));
-  const [cursusId, setCursusId] = useState<number | null>(null);
-  const group = p.projectGroups.find((g) => g.cursusId === cursusId) ?? p.projectGroups[0] ?? null;
   const now = useNow(60_000);
   return (
     <div className="grid">
@@ -83,33 +82,7 @@ function Details({ p }: { p: Profile }) {
         ))}
       </section>
 
-      <section className="card wide">
-        <h2>Projects</h2>
-        {p.projectGroups.length > 1 && (
-          <div className="tabs" role="tablist" aria-label="Cursus">
-            {p.projectGroups.map((g) => (
-              <button key={g.cursusId} role="tab" aria-selected={g === group} className={g === group ? "tab on" : "tab"} onClick={() => setCursusId(g.cursusId)}>
-                {g.cursusName} · {g.finished.length + g.inProgress.length}
-              </button>
-            ))}
-          </div>
-        )}
-        {group && p.projectGroups.length === 1 && <p className="muted">{group.cursusName}</p>}
-        {group && group.inProgress.length > 0 && <p>In progress: {group.inProgress.join(", ")}</p>}
-        {(!group || group.finished.length === 0) && <p className="muted">No finished projects yet</p>}
-        <ul className="projects">
-          {(group?.finished ?? []).map((f, i) => (
-            <li key={`${f.name}-${i}`}>
-              <span className={f.passed ? "passed" : "failed"} title={f.passed ? "Passed" : "Failed"}>
-                {f.passed ? "✓" : "✗"}
-              </span>
-              <span>{f.name}</span>
-              {!f.passed && <span className="failed">failed</span>}
-              <span className="mark">{f.mark ?? "–"}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <ProjectsCard groups={p.projectGroups} />
     </div>
   );
 }

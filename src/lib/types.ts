@@ -32,6 +32,8 @@ export type Me = {
   host: string | null;
   /** Skills of the cursus the level comes from, sorted by name. */
   skills: { name: string; level: number }[];
+  /** My projects split by cursus, 42cursus first. */
+  projectGroups: ProjectGroup[];
   registeredEventIds: number[];
   registeredExamIds: number[];
 };

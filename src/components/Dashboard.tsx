@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { Me, UpcomingItem } from "@/lib/types";
 import { MeCard } from "./MeCard";
+import { ProjectsCard } from "./ProjectsCard";
 import { SearchBox } from "./SearchBox";
 import { Upcoming } from "./Upcoming";
 import { useNow, usePolling } from "./usePolling";
@@ -38,6 +39,7 @@ export function Dashboard() {
           Open cluster map
         </Link>
       </section>
+      {me.env && <ProjectsCard groups={me.env.data.projectGroups} />}
     </div>
   );
 }

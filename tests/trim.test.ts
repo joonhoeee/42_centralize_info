@@ -39,6 +39,7 @@ test("toMe on a full user", () => {
     wallet: 175,
     host: "u82z05s02",
     skills: expect.any(Array),
+    projectGroups: expect.any(Array),
     registeredEventIds: [46174],
     registeredExamIds: [],
   });
@@ -110,4 +111,9 @@ test("mainCursusId: the cursus whose level is shown", () => {
   expect(mainCursusId(full)).toBe(21);
   expect(mainCursusId(bare)).toBe(9);
   expect(mainCursusId({ id: 1, login: "x" })).toBeNull();
+});
+
+test("toMe groups my own projects by cursus, the same as a profile", () => {
+  expect(toMe(full, [], []).projectGroups).toEqual(toProfile(full).projectGroups);
+  expect(toMe(bare, [], []).projectGroups.map((g) => g.cursusName)).toEqual(["C Piscine"]);
 });

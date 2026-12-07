@@ -101,6 +101,7 @@ export function toMe(user: unknown, registeredEventIds: number[], registeredExam
     host: u.location ?? null,
     // By name, so the radar's spokes stay in the same place between refreshes.
     skills: withAllSkills((cursus?.skills ?? []).map((s) => ({ name: s.name, level: s.level })), cursusSkillNames),
+    projectGroups: groupProjects(u.projects_users ?? [], u.cursus_users ?? []),
     registeredEventIds,
     registeredExamIds,
   };
