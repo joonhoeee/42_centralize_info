@@ -4,10 +4,21 @@ import type { Envelope, ErrorKind } from "../types";
 type Entry = { data: unknown; fetchedAt: number };
 type Failure = { err: unknown; kind: ErrorKind; at: number };
 
-const store = new Map<string, Entry>();
-const failures = new Map<string, Failure>();
-const inFlight = new Map<string, Promise<Envelope<unknown>>>();
-const generation = new Map<string, number>();
+// Kept on globalThis so a hot reload in development does not throw away what was loaded
+// (the student list alone takes about half a minute to load again).
+type Maps = {
+  store: Map<string, Entry>;
+  failures: Map<string, Failure>;
+  inFlight: Map<string, Promise<Envelope<unknown>>>;
+  generation: Map<string, number>;
+};
+const holder = globalThis as unknown as { __ftCache?: Maps };
+const { store, failures, inFlight, generation } = (holder.__ftCache ??= {
+  store: new Map(),
+  failures: new Map(),
+  inFlight: new Map(),
+  generation: new Map(),
+});
 
 /** After a failed load, wait this long before asking 42 again (so a broken 42, or a typo'd login, is not hammered). */
 const RETRY_AFTER_MS = 30_000;

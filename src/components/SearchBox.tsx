@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { messageFor } from "@/lib/messages";
 import { cleanLogin, searchText } from "@/lib/profile";
 import type { ApiError, Envelope, Suggestion } from "@/lib/types";
@@ -17,30 +17,49 @@ export function SearchBox() {
   const [matches, setMatches] = useState<Suggestion[]>([]);
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState(-1);
-  const warmed = useRef(false);
+  const [waiting, setWaiting] = useState(false);
+  const [slow, setSlow] = useState(false);
+  const [answered, setAnswered] = useState<string | null>(null);
+
+  // Get the student list ready on the server as soon as the page opens: the first load of the day takes about half a minute.
+  useEffect(() => {
+    fetch("/api/search").catch(() => {});
+  }, []);
 
   // Ask for matches once typing pauses, so each keystroke does not cost a request.
   useEffect(() => {
     const wanted = searchText(text);
     if (!wanted) {
       setMatches([]);
+      setWaiting(false);
       return;
     }
     let current = true;
+    let slowTimer: ReturnType<typeof setTimeout> | undefined;
     const timer = setTimeout(async () => {
+      setWaiting(true);
+      slowTimer = setTimeout(() => current && setSlow(true), 1500);
       try {
         const res = await fetch(`/api/search?q=${encodeURIComponent(wanted)}`);
         if (!res.ok || !current) return;
         setMatches(((await res.json()) as Envelope<Suggestion[]>).data);
+        setAnswered(wanted);
         setPicked(-1);
         setOpen(true);
       } catch {
         // No suggestions is fine: Search still works.
+      } finally {
+        clearTimeout(slowTimer);
+        if (current) {
+          setWaiting(false);
+          setSlow(false);
+        }
       }
     }, TYPING_PAUSE_MS);
     return () => {
       current = false;
       clearTimeout(timer);
+      clearTimeout(slowTimer);
     };
   }, [text]);
 
@@ -98,7 +117,17 @@ export function SearchBox() {
     }
   }
 
+  const typed = searchText(text);
   const showList = open && matches.length > 0;
+  // Say something while waiting, and when nothing matches, so the box never just sits there.
+  const note =
+    !open || showList || !typed
+      ? ""
+      : slow
+        ? "Loading the student list… the first search of the day takes about half a minute."
+        : !waiting && answered === typed
+          ? "No 42KL student matches that."
+          : "";
 
   return (
     <section className="card">
@@ -112,14 +141,7 @@ export function SearchBox() {
               setText(e.target.value);
               setProblem("");
             }}
-            onFocus={() => {
-              setOpen(true);
-              // Get the student list ready (once a day on the server) before the first letters are typed.
-              if (!warmed.current) {
-                warmed.current = true;
-                fetch("/api/search").catch(() => {});
-              }
-            }}
+            onFocus={() => setOpen(true)}
             onBlur={() => setOpen(false)}
             onKeyDown={onKey}
             placeholder="Login or name"
@@ -131,6 +153,7 @@ export function SearchBox() {
             aria-controls="login-matches"
             aria-autocomplete="list"
           />
+          {note && <div className="matches muted note">{note}</div>}
           {showList && (
             <ul id="login-matches" className="matches" role="listbox">
               {matches.map((m, i) => (
