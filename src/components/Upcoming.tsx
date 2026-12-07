@@ -1,0 +1,103 @@
+"use client";
+
+import { useState } from "react";
+import { formatWhen } from "@/lib/time";
+import type { ApiError, Envelope, Me, UpcomingItem } from "@/lib/types";
+import { groupUpcoming } from "@/lib/view";
+import { CardStatus } from "./CardStatus";
+
+type Props = {
+  env: Envelope<UpcomingItem[]> | null;
+  error: ApiError["error"] | null;
+  me: Me | null;
+  now: number;
+  /** Called after a register / unregister so the "Registered" marks refresh. */
+  onChanged: () => void;
+};
+
+export function Upcoming({ env, error, me, now, onChanged }: Props) {
+  const [busy, setBusy] = useState<number | null>(null);
+  const [rowError, setRowError] = useState<Record<number, string>>({});
+  const groups = groupUpcoming(env?.data ?? [], new Date(now));
+
+  const isRegistered = (item: UpcomingItem) =>
+    (item.kind === "event" ? me?.registeredEventIds : me?.registeredExamIds)?.includes(item.id) ?? false;
+
+  async function toggle(item: UpcomingItem, registered: boolean) {
+    if (busy !== null) return; // ignore double clicks
+    if (registered && !window.confirm(`Unregister from ${item.name}?`)) return;
+    setBusy(item.id);
+    setRowError((e) => ({ ...e, [item.id]: "" }));
+    try {
+      const res = await fetch(`/api/events/${item.id}/register`, { method: registered ? "DELETE" : "POST" });
+      if (!res.ok) {
+        const body = (await res.json()) as ApiError;
+        if (body.error.kind === "session") {
+          window.location.assign("/signin");
+          return;
+        }
+        setRowError((e) => ({ ...e, [item.id]: body.error.message }));
+      }
+      onChanged();
+    } catch {
+      setRowError((e) => ({ ...e, [item.id]: "Can't reach the server. Check your connection." }));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const row = (item: UpcomingItem) => {
+    const registered = isRegistered(item);
+    return (
+      <li key={`${item.kind}-${item.id}`}>
+        <div className="event">
+          <span className="when">{formatWhen(item.beginAt, new Date(now))}</span>
+          <span className={`tag ${item.kind}`}>{item.kind === "exam" ? "Exam" : "Event"}</span>
+          <span className="what">
+            {item.name}
+            {item.location ? <span className="muted"> · {item.location}</span> : null}
+          </span>
+          {registered && <span className="registered">✓ Registered</span>}
+          {item.kind === "event" ? (
+            me && (
+              <button className="small" disabled={busy !== null} onClick={() => toggle(item, registered)}>
+                {busy === item.id ? "…" : registered ? "Unregister" : "Register"}
+              </button>
+            )
+          ) : (
+            <a className="small" href="https://profile.intra.42.fr/" target="_blank" rel="noreferrer">
+              Open on intra
+            </a>
+          )}
+        </div>
+        {rowError[item.id] ? <p className="error">{rowError[item.id]}</p> : null}
+      </li>
+    );
+  };
+
+  return (
+    <section className="card">
+      <h2>Upcoming</h2>
+      {env && (
+        <ul className="events">
+          {groups.this.length ? groups.this.map(row) : <li className="muted">This week: nothing posted yet</li>}
+          {groups.next.length ? (
+            <>
+              <li className="group">Next week</li>
+              {groups.next.map(row)}
+            </>
+          ) : (
+            <li className="muted">Next week: nothing posted yet</li>
+          )}
+          {groups.later.length > 0 && (
+            <>
+              <li className="group">Later</li>
+              {groups.later.map(row)}
+            </>
+          )}
+        </ul>
+      )}
+      <CardStatus env={env} error={error} now={now} />
+    </section>
+  );
+}
