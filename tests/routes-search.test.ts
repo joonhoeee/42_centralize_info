@@ -1,4 +1,5 @@
 import { clearAll } from "@/lib/ft/cache";
+import { FtError } from "@/lib/ft/client";
 
 const session = vi.hoisted(() => ({ value: { userId: 101, login: "alice" } as { userId: number; login: string } | null }));
 const ft = vi.hoisted(() => ({ get: vi.fn(), getAll: vi.fn(), asUser: vi.fn() }));
@@ -9,45 +10,48 @@ import { GET } from "@/app/api/search/route";
 
 const search = (q: string) => GET(new Request("http://localhost/api/search?q=" + encodeURIComponent(q)));
 const rows = [
-  { id: 1, login: "alice", usual_full_name: "Alice Tan", phone: "hidden", email: "a@example.com" },
+  { id: 1, login: "atan", usual_full_name: "Alice Tan", phone: "hidden", email: "a@example.com" },
   { id: 2, login: "alina", displayname: "Alina Wong" },
+  { id: 3, login: "bob", usual_full_name: "Bob Lee" },
 ];
 
 beforeEach(() => {
   clearAll();
   session.value = { userId: 101, login: "alice" };
   ft.get.mockReset();
+  ft.getAll.mockReset();
 });
 
 test("no session → 401 and 42 is not called", async () => {
   session.value = null;
   expect((await search("al")).status).toBe(401);
-  expect(ft.get).not.toHaveBeenCalled();
+  expect(ft.getAll).not.toHaveBeenCalled();
 });
 
-test("asks 42 for KL logins starting with what was typed, and returns only login and name", async () => {
-  ft.get.mockResolvedValue(rows);
-  const res = await search(" AL ");
+test("matches on login or full name, and returns only login and name", async () => {
+  ft.getAll.mockResolvedValue(rows);
+  const res = await search(" ALI ");
   expect(res.status).toBe(200);
-  expect(ft.get).toHaveBeenCalledWith("/campus/34/users", { "range[login]": "al,alzzzzzzzz", sort: "login", "page[size]": "8" });
+  expect(ft.getAll).toHaveBeenCalledWith("/campus/34/users", { sort: "login" });
   expect((await res.json()).data).toEqual([
-    { login: "alice", fullName: "Alice Tan" },
     { login: "alina", fullName: "Alina Wong" },
+    { login: "atan", fullName: "Alice Tan" },
   ]);
+  expect((await (await search("lee")).json()).data).toEqual([{ login: "bob", fullName: "Bob Lee" }]);
 });
 
-test("fewer than two letters, or characters a login cannot have → empty list without calling 42", async () => {
-  for (const q of ["a", "", "a b", "al,zz"]) {
-    const res = await search(q);
-    expect(res.status).toBe(200);
-    expect((await res.json()).data).toEqual([]);
-  }
-  expect(ft.get).not.toHaveBeenCalled();
+test("the student list is loaded from 42 once, however many searches follow", async () => {
+  ft.getAll.mockResolvedValue(rows);
+  for (const q of ["al", "bo", "tan", "wong"]) await search(q);
+  expect(ft.getAll).toHaveBeenCalledTimes(1);
 });
 
-test("the same letters typed again within ten minutes do not call 42 again", async () => {
-  ft.get.mockResolvedValue(rows);
-  await search("al");
-  await search("AL");
-  expect(ft.get).toHaveBeenCalledTimes(1);
+test("fewer than two characters → empty list", async () => {
+  ft.getAll.mockResolvedValue(rows);
+  expect((await (await search("a")).json()).data).toEqual([]);
+});
+
+test("42 down with no list loaded → 502", async () => {
+  ft.getAll.mockRejectedValue(new FtError("network", 0));
+  expect((await search("al")).status).toBe(502);
 });

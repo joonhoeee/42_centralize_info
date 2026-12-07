@@ -36,6 +36,8 @@ export type Me = {
   registeredExamIds: number[];
 };
 export type FinishedProject = { name: string; mark: number | null; passed: boolean; markedAt: string | null };
+/** One cursus's projects on a profile. */
+export type ProjectGroup = { cursusId: number; cursusName: string; inProgress: string[]; finished: FinishedProject[] };
 export type Profile = {
   login: string;
   fullName: string;
@@ -51,6 +53,8 @@ export type Profile = {
   skills: { name: string; level: number }[];
   inProgress: string[];
   finished: FinishedProject[];
+  /** The same projects split by cursus, 42cursus first. */
+  projectGroups: ProjectGroup[];
 };
 /** One line of the search drop-down. */
 export type Suggestion = { login: string; fullName: string };

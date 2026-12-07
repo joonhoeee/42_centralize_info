@@ -137,3 +137,4 @@ a.button.primary { display: inline-block; border-radius: 6px; padding: 6px 12px;
 
 /* Extra facts under the person card on a profile */
 .card > .facts { margin-top: 8px; font-size: 13px; color: var(--muted); justify-content: center; }
+.card .tabs { flex-wrap: wrap; margin-bottom: 8px; }

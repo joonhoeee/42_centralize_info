@@ -134,3 +134,29 @@ test("me: with no upcoming events, events_users is not requested", async () => {
   expect(body.data.registeredEventIds).toEqual([]);
   expect(ft.get.mock.calls.map((c) => c[0])).not.toContain("/users/101/events_users");
 });
+
+test("me: the radar gets every skill of the cursus; the skill list is asked of 42 once", async () => {
+  ft.get.mockImplementation(async (path: string) => {
+    if (path === "/campus/34/events" || path === "/campus/34/exams" || path === "/users/101/exams") return [];
+    if (path === "/users/alice") return full;
+    throw new Error("unexpected " + path);
+  });
+  ft.getAll.mockResolvedValue([{ name: "Rigor" }, { name: "Web" }, { name: "Security" }]);
+  const body = await (await getMe()).json();
+  expect(ft.getAll).toHaveBeenCalledWith("/cursus/21/skills");
+  expect(body.data.skills.map((s: { name: string }) => s.name)).toEqual(["Algorithms & AI", "Rigor", "Security", "Unix", "Web"]);
+  await user("alice");
+  expect(ft.getAll).toHaveBeenCalledTimes(1);
+});
+
+test("me: if the cursus skill list cannot be loaded, the card still shows the person's own skills", async () => {
+  ft.get.mockImplementation(async (path: string) => {
+    if (path === "/campus/34/events" || path === "/campus/34/exams" || path === "/users/101/exams") return [];
+    if (path === "/users/alice") return full;
+    throw new Error("unexpected " + path);
+  });
+  ft.getAll.mockRejectedValue(new FtError("upstream", 500));
+  const res = await getMe();
+  expect(res.status).toBe(200);
+  expect((await res.json()).data.skills).toHaveLength(3);
+});

@@ -1,14 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { messageFor } from "@/lib/messages";
-import { cleanLogin, loginRange } from "@/lib/profile";
+import { cleanLogin, searchText } from "@/lib/profile";
 import type { ApiError, Envelope, Suggestion } from "@/lib/types";
 
 const TYPING_PAUSE_MS = 300;
 
-/** Type a 42 login to open that student's profile. Matching 42KL logins appear underneath as you type. */
+/** Type a login or a name to open that student's profile. Matching 42KL students appear underneath as you type. */
 export function SearchBox() {
   const router = useRouter();
   const [text, setText] = useState("");
@@ -17,10 +17,11 @@ export function SearchBox() {
   const [matches, setMatches] = useState<Suggestion[]>([]);
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState(-1);
+  const warmed = useRef(false);
 
   // Ask for matches once typing pauses, so each keystroke does not cost a request.
   useEffect(() => {
-    const wanted = loginRange(text);
+    const wanted = searchText(text);
     if (!wanted) {
       setMatches([]);
       return;
@@ -28,7 +29,7 @@ export function SearchBox() {
     let current = true;
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(wanted.prefix)}`);
+        const res = await fetch(`/api/search?q=${encodeURIComponent(wanted)}`);
         if (!res.ok || !current) return;
         setMatches(((await res.json()) as Envelope<Suggestion[]>).data);
         setPicked(-1);
@@ -56,6 +57,11 @@ export function SearchBox() {
     }
     if (busy || !text.trim()) return;
     const login = cleanLogin(text);
+    // A name, or part of a login, was typed: open the best match.
+    if (matches.length && !matches.some((m) => m.login === login)) {
+      go(matches[0].login);
+      return;
+    }
     if (!login) {
       setProblem(messageFor("notfound", text.trim()));
       return;
@@ -106,10 +112,17 @@ export function SearchBox() {
               setText(e.target.value);
               setProblem("");
             }}
-            onFocus={() => setOpen(true)}
+            onFocus={() => {
+              setOpen(true);
+              // Get the student list ready (once a day on the server) before the first letters are typed.
+              if (!warmed.current) {
+                warmed.current = true;
+                fetch("/api/search").catch(() => {});
+              }
+            }}
             onBlur={() => setOpen(false)}
             onKeyDown={onKey}
-            placeholder="42 login, e.g. johiew"
+            placeholder="Login or name"
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}

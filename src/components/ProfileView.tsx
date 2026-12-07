@@ -45,7 +45,10 @@ export function ProfileView({ login, raw }: { login: string | null; raw: string 
 }
 
 function Details({ p }: { p: Profile }) {
-  const skills = skillRows(p.skills);
+  // The bars list the skills this student has started; the radar above shows all of them.
+  const skills = skillRows(p.skills.filter((s) => s.level > 0));
+  const [cursusId, setCursusId] = useState<number | null>(null);
+  const group = p.projectGroups.find((g) => g.cursusId === cursusId) ?? p.projectGroups[0] ?? null;
   const now = useNow(60_000);
   return (
     <div className="grid">
@@ -82,10 +85,20 @@ function Details({ p }: { p: Profile }) {
 
       <section className="card wide">
         <h2>Projects</h2>
-        {p.inProgress.length > 0 && <p>In progress: {p.inProgress.join(", ")}</p>}
-        {p.finished.length === 0 && <p className="muted">No finished projects yet</p>}
+        {p.projectGroups.length > 1 && (
+          <div className="tabs" role="tablist" aria-label="Cursus">
+            {p.projectGroups.map((g) => (
+              <button key={g.cursusId} role="tab" aria-selected={g === group} className={g === group ? "tab on" : "tab"} onClick={() => setCursusId(g.cursusId)}>
+                {g.cursusName} · {g.finished.length + g.inProgress.length}
+              </button>
+            ))}
+          </div>
+        )}
+        {group && p.projectGroups.length === 1 && <p className="muted">{group.cursusName}</p>}
+        {group && group.inProgress.length > 0 && <p>In progress: {group.inProgress.join(", ")}</p>}
+        {(!group || group.finished.length === 0) && <p className="muted">No finished projects yet</p>}
         <ul className="projects">
-          {p.finished.map((f, i) => (
+          {(group?.finished ?? []).map((f, i) => (
             <li key={`${f.name}-${i}`}>
               <span className={f.passed ? "passed" : "failed"} title={f.passed ? "Passed" : "Failed"}>
                 {f.passed ? "✓" : "✗"}

@@ -24,11 +24,14 @@ export function Upcoming({ env, error, me, now, onChanged }: Props) {
 
   async function toggle(item: UpcomingItem, registered: boolean) {
     if (busy !== null) return; // ignore double clicks
+    const exam = item.kind === "exam";
+    if (exam && registered) return; // undoing an exam registration is only possible on intra
     if (registered && !window.confirm(`Unregister from ${item.name}?`)) return;
+    if (exam && !window.confirm(`Register for ${item.name}, ${formatWhen(item.beginAt, new Date(now))}?\n\nTo unregister later you will have to use intra.`)) return;
     setBusy(item.id);
     setRowError((e) => ({ ...e, [item.id]: "" }));
     try {
-      const res = await fetch(`/api/events/${item.id}/register`, { method: registered ? "DELETE" : "POST" });
+      const res = await fetch(`/api/${exam ? "exams" : "events"}/${item.id}/register`, { method: registered ? "DELETE" : "POST" });
       if (!res.ok) {
         const body = (await res.json()) as ApiError;
         if (body.error.kind === "session") {
@@ -61,16 +64,17 @@ export function Upcoming({ env, error, me, now, onChanged }: Props) {
             {item.location ? <span className="muted"> · {item.location}</span> : null}
           </span>
           {registered && <span className="registered">✓ Registered</span>}
-          {item.kind === "event" ? (
+          {item.kind === "exam" && registered ? (
+            // 42 gives apps no way to undo an exam registration, so that part stays on intra.
+            <a className="small" href="https://profile.intra.42.fr/" target="_blank" rel="noreferrer">
+              Unregister on intra
+            </a>
+          ) : (
             me && (
               <button className="small" disabled={busy !== null} onClick={() => toggle(item, registered)}>
                 {busy === item.id ? "…" : registered ? "Unregister" : "Register"}
               </button>
             )
-          ) : (
-            <a className="small" href="https://profile.intra.42.fr/" target="_blank" rel="noreferrer">
-              Open on intra
-            </a>
           )}
         </div>
         {rowError[item.id] ? <p className="error">{rowError[item.id]}</p> : null}

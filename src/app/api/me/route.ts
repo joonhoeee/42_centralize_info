@@ -1,8 +1,8 @@
 import { guarded } from "@/lib/api";
 import { cached } from "@/lib/ft/cache";
 import { ft } from "@/lib/ft";
-import { loadUpcoming, TEN_MINUTES } from "@/lib/ft/sources";
-import { toMe } from "@/lib/ft/trim";
+import { loadSkillNames, loadUpcoming, TEN_MINUTES } from "@/lib/ft/sources";
+import { mainCursusId, toMe } from "@/lib/ft/trim";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +20,7 @@ export function GET() {
         user,
         registrations.map((r) => r.event_id),
         exams.map((e) => e.id),
+        await loadSkillNames(mainCursusId(user)),
       );
     }),
   );

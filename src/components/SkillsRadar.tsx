@@ -28,7 +28,7 @@ export function SkillsRadar({ skills: given }: { skills: { name: string; level: 
 
   return (
     <div className="radar">
-      <svg viewBox="-170 -104 340 208" role="img" aria-label={"Skills: " + skills.map((s) => `${s.name} ${s.level.toFixed(2)}`).join(", ")}>
+      <svg viewBox="-175 -108 350 216" role="img" aria-label={"Skills: " + skills.map((s) => `${s.name} ${s.level.toFixed(2)}`).join(", ")}>
         {Array.from({ length: max }, (_, i) => (
           <polygon key={i} points={ring(i + 1)} className="radar-ring" />
         ))}

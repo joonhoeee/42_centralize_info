@@ -1,4 +1,4 @@
-import type { FinishedProject } from "./types";
+import type { FinishedProject, ProjectGroup, Suggestion } from "./types";
 
 /** A projects_users entry as the 42 API returns it (only the fields we use). */
 export type RawProjectUser = {
@@ -6,6 +6,7 @@ export type RawProjectUser = {
   "validated?": boolean | null;
   final_mark: number | null;
   marked_at: string | null;
+  cursus_ids?: number[];
   project: { name: string };
 };
 
@@ -44,13 +45,60 @@ export function splitProjects(list: RawProjectUser[]): { inProgress: string[]; f
   return { inProgress, finished };
 }
 
+type Skill = { name: string; level: number };
+
+/** The person's skills plus every other skill of their cursus at level 0, sorted by name. */
+export function withAllSkills(own: Skill[], cursusSkillNames: string[]): Skill[] {
+  const have = new Set(own.map((s) => s.name));
+  const missing = cursusSkillNames.filter((name) => !have.has(name)).map((name) => ({ name, level: 0 }));
+  return [...own, ...missing].sort((a, b) => a.name.localeCompare(b.name));
+}
+
 /**
- * For search-as-you-type: the span of logins that start with what was typed, in the form 42's
- * `range[login]` filter takes. Null when there are fewer than two characters or the text
- * holds something a login cannot contain.
+ * The person's projects, one group per cursus: 42cursus first, then the cursus started most recently.
+ * Inside a group the newest result (passed or failed) is on top.
  */
-export function loginRange(raw: string): { prefix: string; range: string } | null {
-  const prefix = raw.trim().toLowerCase();
-  if (!/^[a-z0-9-]{2,32}$/.test(prefix)) return null;
-  return { prefix, range: `${prefix},${prefix}zzzzzzzz` };
+export function groupProjects(
+  list: RawProjectUser[],
+  cursusList: { cursus_id: number; begin_at: string; cursus: { name: string } }[],
+): ProjectGroup[] {
+  const ordered = [...cursusList].sort(
+    (a, b) => Number(b.cursus_id === CURSUS_42) - Number(a.cursus_id === CURSUS_42) || b.begin_at.localeCompare(a.begin_at),
+  );
+  const names = new Map(ordered.map((c) => [c.cursus_id, c.cursus.name]));
+  const ids = ordered.map((c) => c.cursus_id);
+  for (const p of list) for (const id of p.cursus_ids ?? []) if (!ids.includes(id)) ids.push(id);
+  return ids.map((id) => ({
+    cursusId: id,
+    cursusName: names.get(id) ?? `Cursus ${id}`,
+    ...splitProjects(list.filter((p) => p.cursus_ids?.includes(id))),
+  }));
+}
+
+/** What was typed in the search box, tidied for matching. Null when there are fewer than two characters. */
+export function searchText(raw: string): string | null {
+  const text = raw.trim().toLowerCase().replace(/\s+/g, " ");
+  return text.length >= 2 ? text : null;
+}
+
+/**
+ * Students whose login or full name contains the text. Best first: login starts with it,
+ * then a word of the name starts with it, then it appears anywhere; alphabetical inside each.
+ */
+export function matchPeople(people: Suggestion[], raw: string, limit: number): Suggestion[] {
+  const text = searchText(raw);
+  if (!text) return [];
+  const rank = (p: Suggestion): number => {
+    const name = p.fullName.toLowerCase();
+    if (p.login.startsWith(text)) return 0;
+    if (name.startsWith(text) || name.includes(" " + text)) return 1;
+    if (p.login.includes(text) || name.includes(text)) return 2;
+    return -1;
+  };
+  return people
+    .map((p) => ({ p, r: rank(p) }))
+    .filter((x) => x.r >= 0)
+    .sort((a, b) => a.r - b.r || a.p.login.localeCompare(b.p.login))
+    .slice(0, limit)
+    .map((x) => x.p);
 }

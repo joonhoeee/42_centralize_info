@@ -1,4 +1,4 @@
-import { toOccupants, toUpcoming, toMe, toProfile } from "@/lib/ft/trim";
+import { mainCursusId, toOccupants, toUpcoming, toMe, toProfile } from "@/lib/ft/trim";
 import full from "./fixtures/user-full.json";
 import bare from "./fixtures/user-bare.json";
 import locations from "./fixtures/locations.json";
@@ -89,4 +89,25 @@ test("toMe carries the skills of the cursus the level comes from, sorted by name
 test("toProfile carries what the Me card shows: grade and blackhole date", () => {
   expect(toProfile(full)).toMatchObject({ grade: "Cadet", blackholedAt: "2027-04-20T00:42:00.000Z" });
   expect(toProfile(bare)).toMatchObject({ grade: null, blackholedAt: null });
+});
+
+test("toMe / toProfile fill in the cursus's other skills at level 0 when given its skill names", () => {
+  const names = ["Rigor", "Unix", "Algorithms & AI", "Web", "Security"];
+  expect(toMe(full, [], [], names).skills.map((s) => [s.name, s.level > 0])).toEqual([
+    ["Algorithms & AI", true], ["Rigor", true], ["Security", false], ["Unix", true], ["Web", false],
+  ]);
+  expect(toProfile(full, names).skills).toHaveLength(5);
+});
+
+test("toProfile groups projects by cursus", () => {
+  const groups = toProfile(full).projectGroups;
+  expect(groups.map((g) => g.cursusName)).toEqual(["42cursus", "C Piscine"]);
+  expect(groups[0].finished.map((f) => f.name)).toEqual(["ft_printf", "Libft"]);
+  expect(groups[0].inProgress).toEqual(["A-Maze-ing"]);
+});
+
+test("mainCursusId: the cursus whose level is shown", () => {
+  expect(mainCursusId(full)).toBe(21);
+  expect(mainCursusId(bare)).toBe(9);
+  expect(mainCursusId({ id: 1, login: "x" })).toBeNull();
 });

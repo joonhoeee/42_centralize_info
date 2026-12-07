@@ -69,7 +69,10 @@
    "marked_at": "2026-09-01T00:00:00.000Z",
    "project": {
     "name": "Libft"
-   }
+   },
+   "cursus_ids": [
+    21
+   ]
   },
   {
    "status": "finished",
@@ -78,7 +81,10 @@
    "marked_at": "2026-10-01T00:00:00.000Z",
    "project": {
     "name": "ft_printf"
-   }
+   },
+   "cursus_ids": [
+    21
+   ]
   },
   {
    "status": "in_progress",
@@ -87,7 +93,10 @@
    "marked_at": null,
    "project": {
     "name": "A-Maze-ing"
-   }
+   },
+   "cursus_ids": [
+    21
+   ]
   },
   {
    "status": "parent",
@@ -96,7 +105,10 @@
    "marked_at": null,
    "project": {
     "name": "Python Modules"
-   }
+   },
+   "cursus_ids": [
+    21
+   ]
   }
  ]
 }

@@ -1,6 +1,6 @@
 // Turn 42's large JSON answers into the small shapes the page needs.
 // Nothing leaves the server that the page does not use (no phone numbers, no tokens).
-import { pickCursus, splitProjects, type RawProjectUser } from "../profile";
+import { groupProjects, pickCursus, splitProjects, withAllSkills, type RawProjectUser } from "../profile";
 import type { Me, Occupant, Profile, Suggestion, UpcomingItem } from "../types";
 
 type RawImage = { link?: string | null; versions?: { small?: string; medium?: string } } | null;
@@ -77,7 +77,13 @@ export function toUpcoming(events: unknown[], exams: unknown[]): UpcomingItem[] 
   );
 }
 
-export function toMe(user: unknown, registeredEventIds: number[], registeredExamIds: number[]): Me {
+/** The id of the cursus whose level and skills we show for this person, or null if they have none. */
+export function mainCursusId(user: unknown): number | null {
+  return pickCursus((user as RawUser).cursus_users ?? [])?.cursus_id ?? null;
+}
+
+/** `cursusSkillNames`: every skill of the person's cursus, so the ones not started appear at level 0. */
+export function toMe(user: unknown, registeredEventIds: number[], registeredExamIds: number[], cursusSkillNames: string[] = []): Me {
   const u = user as RawUser;
   const cursus = pickCursus(u.cursus_users ?? []);
   return {
@@ -94,13 +100,13 @@ export function toMe(user: unknown, registeredEventIds: number[], registeredExam
     wallet: u.wallet ?? 0,
     host: u.location ?? null,
     // By name, so the radar's spokes stay in the same place between refreshes.
-    skills: (cursus?.skills ?? []).map((s) => ({ name: s.name, level: s.level })).sort((a, b) => a.name.localeCompare(b.name)),
+    skills: withAllSkills((cursus?.skills ?? []).map((s) => ({ name: s.name, level: s.level })), cursusSkillNames),
     registeredEventIds,
     registeredExamIds,
   };
 }
 
-export function toProfile(user: unknown): Profile {
+export function toProfile(user: unknown, cursusSkillNames: string[] = []): Profile {
   const u = user as RawUser;
   const cursus = pickCursus(u.cursus_users ?? []);
   const projects = splitProjects(u.projects_users ?? []);
@@ -116,9 +122,10 @@ export function toProfile(user: unknown): Profile {
     host: u.location ?? null,
     wallet: u.wallet ?? 0,
     evalPoints: u.correction_point ?? 0,
-    skills: (cursus?.skills ?? []).map((s) => ({ name: s.name, level: s.level })).sort((a, b) => b.level - a.level),
+    skills: withAllSkills((cursus?.skills ?? []).map((s) => ({ name: s.name, level: s.level })), cursusSkillNames).sort((a, b) => b.level - a.level),
     inProgress: projects.inProgress,
     finished: projects.finished,
+    projectGroups: groupProjects(u.projects_users ?? [], u.cursus_users ?? []),
   };
 }
 
