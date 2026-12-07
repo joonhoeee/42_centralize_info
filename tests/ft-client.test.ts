@@ -1,0 +1,140 @@
+import { createFtClient, FtError } from "@/lib/ft/client";
+
+type Call = { url: string; method: string; headers: Record<string, string>; body: string };
+
+/** A fake 42: answers from a queue and records what it was asked. */
+function fake(queue: (Response | Error)[]) {
+  const calls: Call[] = [];
+  const sleeps: number[] = [];
+  const clock = { t: 1_000_000 };
+  const fetchImpl = (async (url: string | URL | Request, init?: RequestInit) => {
+    calls.push({
+      url: String(url),
+      method: init?.method ?? "GET",
+      headers: Object.fromEntries(new Headers(init?.headers).entries()),
+      body: init?.body ? String(init.body) : "",
+    });
+    const next = queue.shift();
+    if (!next) throw new Error("fake 42: nothing queued for " + url);
+    if (next instanceof Error) throw next;
+    return next;
+  }) as typeof fetch;
+  const client = createFtClient({
+    uid: "uid",
+    secret: "sec",
+    fetchImpl,
+    now: () => clock.t,
+    sleep: async (ms) => {
+      sleeps.push(ms);
+      clock.t += ms;
+    },
+  });
+  return { client, calls, sleeps, clock, queue };
+}
+
+const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
+const token = (t = "t1") => json({ access_token: t, expires_in: 7200 });
+const tokenCalls = (calls: Call[]) => calls.filter((c) => c.url.endsWith("/oauth/token"));
+
+test("fetches the token once and reuses it", async () => {
+  const f = fake([token(), json({ a: 1 }), json({ a: 2 }), json({ a: 3 })]);
+  await f.client.get("/x");
+  await f.client.get("/x");
+  await f.client.get("/x");
+  expect(tokenCalls(f.calls)).toHaveLength(1);
+  expect(tokenCalls(f.calls)[0].method).toBe("POST");
+  expect(tokenCalls(f.calls)[0].body).toContain("grant_type=client_credentials");
+});
+
+test("sends our User-Agent and bearer token", async () => {
+  const f = fake([token(), json({})]);
+  await f.client.get("/campus/34", { "filter[active]": "true" });
+  const call = f.calls[1];
+  expect(call.url).toBe("https://api.intra.42.fr/v2/campus/34?filter%5Bactive%5D=true");
+  expect(call.headers["user-agent"]).toBe("42kl-dashboard/1.0");
+  expect(call.headers["authorization"]).toBe("Bearer t1");
+  expect(f.calls[0].headers["user-agent"]).toBe("42kl-dashboard/1.0");
+});
+
+test("renews 5 minutes before expiry", async () => {
+  const f = fake([token("t1"), json({}), token("t2"), json({})]);
+  await f.client.get("/x");
+  f.clock.t += 6_901_000;
+  await f.client.get("/x");
+  expect(tokenCalls(f.calls)).toHaveLength(2);
+  expect(f.calls[3].headers["authorization"]).toBe("Bearer t2");
+});
+
+test("on a 401 renews once and retries once", async () => {
+  const ok = fake([token("t1"), json({}, 401), token("t2"), json({ ok: true })]);
+  expect(await ok.client.get("/x")).toEqual({ ok: true });
+  const bad = fake([token("t1"), json({}, 401), token("t2"), json({}, 401)]);
+  await expect(bad.client.get("/x")).rejects.toMatchObject({ kind: "upstream" });
+});
+
+test("token call 401 becomes kind secret", async () => {
+  const f = fake([json({ error: "invalid_client" }, 401)]);
+  const err = await f.client.get("/x").catch((e) => e);
+  expect(err).toBeInstanceOf(FtError);
+  expect(err.kind).toBe("secret");
+});
+
+test("404 → notfound, 429 → ratelimit, 500 → upstream, thrown fetch → network", async () => {
+  const f = fake([token(), json({}, 404), json({}, 429), json({}, 500), new TypeError("fetch failed")]);
+  await expect(f.client.get("/a")).rejects.toMatchObject({ kind: "notfound", status: 404 });
+  await expect(f.client.get("/b")).rejects.toMatchObject({ kind: "ratelimit" });
+  await expect(f.client.get("/c")).rejects.toMatchObject({ kind: "upstream" });
+  await expect(f.client.get("/d")).rejects.toMatchObject({ kind: "network" });
+});
+
+const rows = (n: number, from = 0) => Array.from({ length: n }, (_, i) => ({ id: from + i }));
+
+test("getAll follows pages until x-total is reached", async () => {
+  const f = fake([token(), json(rows(100), 200, { "x-total": "150" }), json(rows(50, 100), 200, { "x-total": "150" })]);
+  const all = await f.client.getAll<{ id: number }>("/campus/34/locations", { "filter[active]": "true" });
+  expect(all).toHaveLength(150);
+  expect(all[149].id).toBe(149);
+  expect(f.calls[1].url).toContain("page%5Bsize%5D=100");
+  expect(f.calls[1].url).toContain("page%5Bnumber%5D=1");
+  expect(f.calls[2].url).toContain("page%5Bnumber%5D=2");
+  expect(f.calls).toHaveLength(3);
+});
+
+test("getAll stops on a short page when x-total is missing", async () => {
+  const f = fake([token(), json(rows(100)), json(rows(7, 100))]);
+  expect(await f.client.getAll("/x")).toHaveLength(107);
+  expect(f.calls).toHaveLength(3);
+});
+
+test("spaces request starts by at least 550 ms", async () => {
+  const f = fake([token(), json({}), json({})]);
+  await Promise.all([f.client.get("/a"), f.client.get("/b")]);
+  const waits = f.sleeps.filter((ms) => ms > 0);
+  expect(waits.length).toBeGreaterThan(0);
+  for (const ms of waits) expect(ms).toBeLessThanOrEqual(550);
+  expect(waits.reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(550);
+});
+
+test("asUser.post sends form fields with the user's token, not the app token", async () => {
+  const f = fake([json({ id: 9 }, 201)]);
+  const out = await f.client.asUser("user-tok").post<{ id: number }>("/events_users", { "events_user[event_id]": "5" });
+  expect(out).toEqual({ id: 9 });
+  expect(f.calls).toHaveLength(1);
+  expect(f.calls[0].method).toBe("POST");
+  expect(f.calls[0].headers["authorization"]).toBe("Bearer user-tok");
+  expect(f.calls[0].body).toBe("events_user%5Bevent_id%5D=5");
+});
+
+test("asUser.delete resolves on 204", async () => {
+  const f = fake([new Response(null, { status: 204 })]);
+  await expect(f.client.asUser("user-tok").delete("/events_users/1")).resolves.toBeUndefined();
+  expect(f.calls[0].method).toBe("DELETE");
+});
+
+test("asUser 422 becomes kind refused carrying 42's message", async () => {
+  const f = fake([json({ message: "Event is full" }, 422)]);
+  const err = await f.client.asUser("user-tok").post("/events_users", {}).catch((e) => e);
+  expect(err.kind).toBe("refused");
+  expect(err.message).toBe("Event is full");
+});
