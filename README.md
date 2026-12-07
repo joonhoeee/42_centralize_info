@@ -1,0 +1,94 @@
+# 42KL Dashboard
+
+One page for the things a 42 Kuala Lumpur student checks on intra:
+
+- **Me**: name, level, blackhole countdown, projects in progress, evaluation points, wallet.
+- **Upcoming**: intra events and exams for the KL campus, with Register / Unregister for events.
+- **Find a student**: type any 42 login to open a profile with skills and passed / failed projects.
+- **Cluster map**: who is logged in on each of the four floors, refreshed every 30 seconds.
+
+You sign in with your 42 intra account first. Only 42KL accounts get in.
+
+## Setup
+
+1. On intra go to **Settings → API → Register a new app** (or open your existing app).
+   - Redirect URI: `http://localhost:3000/api/auth/callback/42-school`
+   - Scopes: `public` and `profile` (`profile` is what allows register / unregister)
+2. Create the credentials file. It is ignored by git; never commit it.
+
+   ```sh
+   cp .env.example .env
+   ```
+
+   | Name | Value |
+   |---|---|
+   | `FT_UID` | the app's UID from intra |
+   | `FT_SECRET` | the app's secret from intra |
+   | `AUTH_SECRET` | any long random string: `openssl rand -base64 33` |
+
+3. Install and run:
+
+   ```sh
+   npm install
+   npm run dev        # http://localhost:3000
+   ```
+
+### When the secret expires
+
+42 replaces an app's secret about every four weeks. When that happens every card shows
+"The 42 app secret has expired or is wrong." Generate a new secret on the app's intra page,
+put it in `FT_SECRET` in `.env`, and restart.
+
+## Tests
+
+```sh
+npm test           # unit tests, no network
+node --env-file=.env node_modules/vitest/vitest.mjs run --config vitest.live.config.ts   # 5-6 real calls to 42
+```
+
+## How it works
+
+```
+browser ──▶ our pages and /api routes (Next.js) ──▶ 42 API
+              │
+              ├─ src/lib/ft/client.ts   one app token, reused until it expires; ≤ 2 requests/second; paging
+              ├─ src/lib/ft/cache.ts    remembers answers (30 s map, 10 min the rest); keeps the last good one if 42 is down
+              ├─ src/lib/ft/trim.ts     cuts 42's big JSON down to what the page shows
+              ├─ src/auth.ts            "Sign in with 42" (Auth.js); your own token stays in an encrypted cookie
+              └─ src/app/api/*          locations, upcoming, me, users/[login], events/[id]/register
+```
+
+- The app secret and personal tokens never reach the browser. Reading uses the app's own token;
+  your personal token is used only when you press Register or Unregister.
+- The seat map is `src/data/cluster-layout.json`: 149 seats copied from intra's cluster map.
+- All times are shown in Kuala Lumpur time; weeks run Monday to Sunday.
+
+## Swifty Companion requirements
+
+This project follows the 42 subject *Swifty Companion*, except that it is a website, not a mobile app.
+
+| Requirement | Where |
+|---|---|
+| Mobile application | **Not met on purpose**: built for the web |
+| At least 2 views | Dashboard `/` and profile `/u/<login>` (plus the sign-in screen) |
+| Handle errors (login not found, network…) | `src/lib/messages.ts`, `src/lib/api.ts`; shown per card and beside the search box |
+| Second view shows the login's information | `src/components/ProfileView.tsx` |
+| Profile picture + at least four details | login, name, email, level, location, wallet, evaluation points |
+| Skills with level and percentage | `skillRows` in `src/lib/view.ts`; percentage = decimal part of the level (the API gives none) |
+| Completed projects, including failed | `splitProjects` in `src/lib/profile.ts` |
+| Navigate back to the first view | "← Back" on the profile view |
+| Flexible layout for different screens | CSS grid, one column under 720 px; the map scales (`src/app/globals.css`) |
+| Do not create a token per query | `appToken()` in `src/lib/ft/client.ts` |
+| Use intra OAuth2 | client-credentials for reading; authorization-code sign-in in `src/auth.ts` |
+| Bonus: refresh the token at expiry | app token renewed in `client.ts`; personal token in `refreshIfNeeded` (`src/lib/auth-rules.ts`) |
+| Credentials in `.env`, ignored by git | `.env` in `.gitignore`; `.env.example` has names only |
+
+## Libraries and why
+
+| Library | Why |
+|---|---|
+| Next.js (React) | Page and server routes in one project, so the secret stays on the server; deploys to Vercel as-is |
+| Auth.js (`next-auth`) | Handles the OAuth sign-in redirect and the encrypted session cookie; has a built-in 42 provider |
+| Vitest | Runs the unit tests |
+
+No database and no UI library.
