@@ -1,0 +1,102 @@
+{
+ "id": 101,
+ "email": "alice@student.42kl.edu.my",
+ "login": "alice",
+ "first_name": "Alice",
+ "last_name": "Tan",
+ "usual_full_name": "Alice Tan",
+ "displayname": "Alice Tan",
+ "phone": "hidden",
+ "image": {
+  "link": "https://cdn.example/alice.jpg",
+  "versions": {
+   "large": "https://cdn.example/large_alice.jpg",
+   "medium": "https://cdn.example/medium_alice.jpg",
+   "small": "https://cdn.example/small_alice.jpg",
+   "micro": "https://cdn.example/micro_alice.jpg"
+  }
+ },
+ "correction_point": 10,
+ "wallet": 175,
+ "location": "u82z05s02",
+ "cursus_users": [
+  {
+   "cursus_id": 9,
+   "begin_at": "2026-06-01T00:00:00.000Z",
+   "level": 7.97,
+   "grade": null,
+   "blackholed_at": null,
+   "skills": [],
+   "cursus": {
+    "id": 9,
+    "name": "C Piscine"
+   }
+  },
+  {
+   "cursus_id": 21,
+   "begin_at": "2026-08-01T00:00:00.000Z",
+   "level": 3.05,
+   "grade": "Cadet",
+   "blackholed_at": "2027-04-20T00:42:00.000Z",
+   "skills": [
+    {
+     "id": 1,
+     "name": "Rigor",
+     "level": 2.57
+    },
+    {
+     "id": 2,
+     "name": "Algorithms & AI",
+     "level": 3.41
+    },
+    {
+     "id": 3,
+     "name": "Unix",
+     "level": 1.3599999999999999
+    }
+   ],
+   "cursus": {
+    "id": 21,
+    "name": "42cursus"
+   }
+  }
+ ],
+ "projects_users": [
+  {
+   "status": "finished",
+   "validated?": true,
+   "final_mark": 100,
+   "marked_at": "2026-09-01T00:00:00.000Z",
+   "project": {
+    "name": "Libft"
+   }
+  },
+  {
+   "status": "finished",
+   "validated?": false,
+   "final_mark": 42,
+   "marked_at": "2026-10-01T00:00:00.000Z",
+   "project": {
+    "name": "ft_printf"
+   }
+  },
+  {
+   "status": "in_progress",
+   "validated?": null,
+   "final_mark": null,
+   "marked_at": null,
+   "project": {
+    "name": "A-Maze-ing"
+   }
+  },
+  {
+   "status": "parent",
+   "validated?": null,
+   "final_mark": null,
+   "marked_at": null,
+   "project": {
+    "name": "Python Modules"
+   }
+  }
+ ]
+}

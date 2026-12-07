@@ -1,0 +1,30 @@
+{
+ "id": 102,
+ "email": "bob@student.42kl.edu.my",
+ "login": "bob",
+ "usual_full_name": null,
+ "displayname": "Bob Lee",
+ "phone": "hidden",
+ "image": {
+  "link": null,
+  "versions": {}
+ },
+ "correction_point": 0,
+ "wallet": 0,
+ "location": null,
+ "cursus_users": [
+  {
+   "cursus_id": 9,
+   "begin_at": "2026-10-01T00:00:00.000Z",
+   "level": 0.0,
+   "grade": null,
+   "blackholed_at": null,
+   "skills": [],
+   "cursus": {
+    "id": 9,
+    "name": "C Piscine"
+   }
+  }
+ ],
+ "projects_users": []
+}

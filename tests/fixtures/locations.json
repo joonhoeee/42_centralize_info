@@ -1,0 +1,51 @@
+[
+ {
+  "id": 1,
+  "host": "u82z05s02",
+  "begin_at": "2026-12-07T01:00:00.000Z",
+  "end_at": null,
+  "user": {
+   "login": "alice",
+   "image": {
+    "link": "https://cdn.example/alice.jpg",
+    "versions": {
+     "large": "https://cdn.example/large_alice.jpg",
+     "medium": "https://cdn.example/medium_alice.jpg",
+     "small": "https://cdn.example/small_alice.jpg",
+     "micro": "https://cdn.example/micro_alice.jpg"
+    }
+   }
+  }
+ },
+ {
+  "id": 2,
+  "host": "u99z01s01",
+  "begin_at": "2026-12-07T01:10:00.000Z",
+  "end_at": null,
+  "user": {
+   "login": "carol",
+   "image": {
+    "link": "https://cdn.example/carol.jpg",
+    "versions": {
+     "large": "https://cdn.example/large_carol.jpg",
+     "medium": "https://cdn.example/medium_carol.jpg",
+     "small": "https://cdn.example/small_carol.jpg",
+     "micro": "https://cdn.example/micro_carol.jpg"
+    }
+   }
+  }
+ },
+ {
+  "id": 3,
+  "host": "u81z10s05",
+  "begin_at": "2026-12-07T01:20:00.000Z",
+  "end_at": null,
+  "user": {
+   "login": "bob",
+   "image": {
+    "link": null,
+    "versions": {}
+   }
+  }
+ }
+]

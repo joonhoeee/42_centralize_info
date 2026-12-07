@@ -1,0 +1,66 @@
+import { toOccupants, toUpcoming, toMe, toProfile } from "@/lib/ft/trim";
+import full from "./fixtures/user-full.json";
+import bare from "./fixtures/user-bare.json";
+import locations from "./fixtures/locations.json";
+import events from "./fixtures/events.json";
+import exams from "./fixtures/exams.json";
+
+test("toOccupants keeps host, login, small photo and start time; missing photo → null", () => {
+  expect(toOccupants(locations)).toEqual([
+    { host: "u82z05s02", login: "alice", photo: "https://cdn.example/small_alice.jpg", since: "2026-12-07T01:00:00.000Z" },
+    { host: "u99z01s01", login: "carol", photo: "https://cdn.example/small_carol.jpg", since: "2026-12-07T01:10:00.000Z" },
+    { host: "u81z10s05", login: "bob", photo: null, since: "2026-12-07T01:20:00.000Z" },
+  ]);
+});
+
+test("toUpcoming merges events and exams, soonest first, tagging kind", () => {
+  expect(toUpcoming(events, exams)).toEqual([
+    { kind: "exam", id: 32944, name: "Cadet Ranking Exam", location: "181-GF", beginAt: "2026-12-08T06:30:00.000Z", endAt: "2026-12-08T09:30:00.000Z", subscribers: 0, maxPeople: null },
+    { kind: "event", id: 46174, name: "Wrapped Townhall", location: "42KL Lobby", beginAt: "2026-12-11T09:45:00.000Z", endAt: "2026-12-11T11:00:00.000Z", subscribers: 64, maxPeople: null },
+  ]);
+});
+
+test("toMe on a full user", () => {
+  expect(toMe(full, [46174], [])).toEqual({
+    id: 101,
+    login: "alice",
+    fullName: "Alice Tan",
+    photo: "https://cdn.example/small_alice.jpg",
+    level: 3.05,
+    grade: "Cadet",
+    cursusName: "42cursus",
+    blackholedAt: "2027-04-20T00:42:00.000Z",
+    inProgress: ["A-Maze-ing"],
+    evalPoints: 10,
+    wallet: 175,
+    host: "u82z05s02",
+    registeredEventIds: [46174],
+    registeredExamIds: [],
+  });
+});
+
+test("toMe on a bare user falls back", () => {
+  expect(toMe(bare, [], [])).toMatchObject({
+    fullName: "Bob Lee",
+    photo: null,
+    level: 0,
+    grade: null,
+    cursusName: "C Piscine",
+    blackholedAt: null,
+    inProgress: [],
+    host: null,
+  });
+});
+
+test("toProfile lists skills highest first and never includes phone", () => {
+  const p = toProfile(full);
+  expect(p.skills.map((s) => s.name)).toEqual(["Algorithms & AI", "Rigor", "Unix"]);
+  expect(p.email).toBe("alice@student.42kl.edu.my");
+  expect(p.photo).toBe("https://cdn.example/medium_alice.jpg");
+  expect(p.finished.map((f) => [f.name, f.passed])).toEqual([["ft_printf", false], ["Libft", true]]);
+  expect(JSON.stringify(p)).not.toMatch(/phone|hidden/i);
+});
+
+test("toProfile on a bare user: empty skills, empty finished, cursus name shown", () => {
+  expect(toProfile(bare)).toMatchObject({ login: "bob", fullName: "Bob Lee", skills: [], finished: [], inProgress: [], cursusName: "C Piscine", photo: null, host: null });
+});

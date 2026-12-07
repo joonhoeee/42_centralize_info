@@ -1,0 +1,112 @@
+// Turn 42's large JSON answers into the small shapes the page needs.
+// Nothing leaves the server that the page does not use (no phone numbers, no tokens).
+import { pickCursus, splitProjects, type RawProjectUser } from "../profile";
+import type { Me, Occupant, Profile, UpcomingItem } from "../types";
+
+type RawImage = { link?: string | null; versions?: { small?: string; medium?: string } } | null;
+type RawCursusUser = {
+  cursus_id: number;
+  begin_at: string;
+  level: number;
+  grade: string | null;
+  blackholed_at: string | null;
+  skills: { name: string; level: number }[];
+  cursus: { name: string };
+};
+type RawUser = {
+  id: number;
+  login: string;
+  email?: string | null;
+  usual_full_name?: string | null;
+  displayname?: string | null;
+  image?: RawImage;
+  correction_point?: number | null;
+  wallet?: number | null;
+  location?: string | null;
+  cursus_users?: RawCursusUser[];
+  projects_users?: RawProjectUser[];
+};
+type RawLocation = { host: string; begin_at: string; user: { login: string; image?: RawImage } };
+type RawEvent = {
+  id: number;
+  name: string;
+  location?: string | null;
+  begin_at: string;
+  end_at: string;
+  nbr_subscribers?: number | null;
+  max_people?: number | null;
+};
+
+function photo(image: RawImage | undefined, size: "small" | "medium"): string | null {
+  return image?.versions?.[size] ?? image?.link ?? null;
+}
+
+function fullName(u: RawUser): string {
+  return u.usual_full_name ?? u.displayname ?? u.login;
+}
+
+export function toOccupants(raw: unknown[]): Occupant[] {
+  return (raw as RawLocation[]).map((l) => ({
+    host: l.host,
+    login: l.user.login,
+    photo: photo(l.user.image, "small"),
+    since: l.begin_at,
+  }));
+}
+
+export function toUpcoming(events: unknown[], exams: unknown[]): UpcomingItem[] {
+  const item = (kind: "event" | "exam") => (e: RawEvent): UpcomingItem => ({
+    kind,
+    id: e.id,
+    name: e.name,
+    location: e.location || null,
+    beginAt: e.begin_at,
+    endAt: e.end_at,
+    subscribers: e.nbr_subscribers ?? 0,
+    maxPeople: e.max_people ?? null,
+  });
+  return [...(events as RawEvent[]).map(item("event")), ...(exams as RawEvent[]).map(item("exam"))].sort((a, b) =>
+    a.beginAt.localeCompare(b.beginAt),
+  );
+}
+
+export function toMe(user: unknown, registeredEventIds: number[], registeredExamIds: number[]): Me {
+  const u = user as RawUser;
+  const cursus = pickCursus(u.cursus_users ?? []);
+  return {
+    id: u.id,
+    login: u.login,
+    fullName: fullName(u),
+    photo: photo(u.image, "small"),
+    level: cursus?.level ?? null,
+    grade: cursus?.grade ?? null,
+    cursusName: cursus?.cursus.name ?? null,
+    blackholedAt: cursus?.blackholed_at ?? null,
+    inProgress: splitProjects(u.projects_users ?? []).inProgress,
+    evalPoints: u.correction_point ?? 0,
+    wallet: u.wallet ?? 0,
+    host: u.location ?? null,
+    registeredEventIds,
+    registeredExamIds,
+  };
+}
+
+export function toProfile(user: unknown): Profile {
+  const u = user as RawUser;
+  const cursus = pickCursus(u.cursus_users ?? []);
+  const projects = splitProjects(u.projects_users ?? []);
+  return {
+    login: u.login,
+    fullName: fullName(u),
+    email: u.email ?? null,
+    photo: photo(u.image, "medium"),
+    level: cursus?.level ?? null,
+    cursusName: cursus?.cursus.name ?? null,
+    host: u.location ?? null,
+    wallet: u.wallet ?? 0,
+    evalPoints: u.correction_point ?? 0,
+    skills: (cursus?.skills ?? []).map((s) => ({ name: s.name, level: s.level })).sort((a, b) => b.level - a.level),
+    inProgress: projects.inProgress,
+    finished: projects.finished,
+  };
+}
