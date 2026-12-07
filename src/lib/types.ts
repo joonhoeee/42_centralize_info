@@ -1,0 +1,53 @@
+export type FloorId = "GF" | "1F" | "2F" | "3F";
+export type Seat = { host: string; x: number; y: number; rotate?: [number, number, number] };
+export type Floor = {
+  id: FloorId;
+  seats: Seat[];
+  walls: [number, number, number, number][];
+  labels: [string, number, number][];
+};
+export type Occupant = { host: string; login: string; photo: string | null; since: string };
+export type UpcomingItem = {
+  kind: "event" | "exam";
+  id: number;
+  name: string;
+  location: string | null;
+  beginAt: string;
+  endAt: string;
+  subscribers: number;
+  maxPeople: number | null;
+};
+export type Me = {
+  id: number;
+  login: string;
+  fullName: string;
+  photo: string | null;
+  level: number | null;
+  grade: string | null;
+  cursusName: string | null;
+  blackholedAt: string | null;
+  inProgress: string[];
+  evalPoints: number;
+  wallet: number;
+  host: string | null;
+  registeredEventIds: number[];
+  registeredExamIds: number[];
+};
+export type FinishedProject = { name: string; mark: number | null; passed: boolean; markedAt: string | null };
+export type Profile = {
+  login: string;
+  fullName: string;
+  email: string | null;
+  photo: string | null;
+  level: number | null;
+  cursusName: string | null;
+  host: string | null;
+  wallet: number;
+  evalPoints: number;
+  skills: { name: string; level: number }[];
+  inProgress: string[];
+  finished: FinishedProject[];
+};
+export type Envelope<T> = { data: T; fetchedAt: number; stale: boolean };
+export type ErrorKind = "secret" | "notfound" | "ratelimit" | "upstream" | "network" | "session" | "refused";
+export type ApiError = { error: { kind: ErrorKind; message: string } };
