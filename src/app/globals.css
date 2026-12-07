@@ -109,3 +109,16 @@ button.link { border: 0; padding: 0; text-decoration: underline; }
   .skill { grid-template-columns: 1fr 44px 40px; }
   .skill .bar { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* Skills radar on the Me card */
+.radar { margin-top: 8px; }
+.radar svg { display: block; width: 100%; max-width: 380px; height: auto; margin: 0 auto; overflow: visible; }
+.radar-ring { fill: none; stroke: var(--line); stroke-width: 1; }
+.radar-shape { fill: var(--accent); fill-opacity: 0.28; stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; }
+.radar-dot { fill: var(--accent); }
+.radar-hit { stroke: transparent; stroke-width: 16; }
+.radar-label { fill: var(--muted); font-size: 9.5px; }
+.radar-skill { cursor: default; }
+.radar-skill.on .radar-label { fill: var(--text); font-weight: 600; }
+.radar-skill.on .radar-dot { r: 4.5px; }
+.radar-note { text-align: center; margin: 4px 0 0; font-size: 12px; }

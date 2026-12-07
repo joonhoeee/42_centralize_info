@@ -30,6 +30,8 @@ export type Me = {
   evalPoints: number;
   wallet: number;
   host: string | null;
+  /** Skills of the cursus the level comes from, sorted by name. */
+  skills: { name: string; level: number }[];
   registeredEventIds: number[];
   registeredExamIds: number[];
 };

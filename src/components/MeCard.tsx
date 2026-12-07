@@ -5,6 +5,7 @@ import { daysUntil, formatDate } from "@/lib/time";
 import type { ApiError, Envelope, Me } from "@/lib/types";
 import { Avatar } from "./Avatar";
 import { CardStatus } from "./CardStatus";
+import { SkillsRadar } from "./SkillsRadar";
 
 export function MeCard({ env, error, now }: { env: Envelope<Me> | null; error: ApiError["error"] | null; now: number }) {
   const me = env?.data;
@@ -34,6 +35,7 @@ export function MeCard({ env, error, now }: { env: Envelope<Me> | null; error: A
           </div>
         </Link>
       )}
+      {me && <SkillsRadar skills={me.skills} />}
       <CardStatus env={env} error={error} now={now} />
     </section>
   );

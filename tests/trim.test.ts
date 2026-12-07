@@ -38,6 +38,7 @@ test("toMe on a full user", () => {
     evalPoints: 10,
     wallet: 175,
     host: "u82z05s02",
+    skills: expect.any(Array),
     registeredEventIds: [46174],
     registeredExamIds: [],
   });
@@ -74,4 +75,13 @@ test("by default no photo addresses are sent, so the page draws initials instead
   expect(toOccupants(locations).map((o) => o.photo)).toEqual([null, null, null]);
   expect(toMe(full, [], []).photo).toBeNull();
   expect(toProfile(full).photo).toBeNull();
+});
+
+test("toMe carries the skills of the cursus the level comes from, sorted by name", () => {
+  expect(toMe(full, [], []).skills).toEqual([
+    { name: "Algorithms & AI", level: expect.any(Number) },
+    { name: "Rigor", level: 2.57 },
+    { name: "Unix", level: expect.any(Number) },
+  ]);
+  expect(toMe(bare, [], []).skills).toEqual([]);
 });

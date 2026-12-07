@@ -53,3 +53,57 @@ export function tileHue(login: string): number {
 export function skillRows(skills: Profile["skills"]): { name: string; levelText: string; percent: number }[] {
   return skills.map((s) => ({ name: s.name, levelText: s.level.toFixed(2), percent: skillPercent(s.level).percent }));
 }
+
+type Skill = { name: string; level: number };
+
+/** The level the radar's outer ring stands for: the highest skill rounded up, and at least 5 so a beginner's shape is not blown up. */
+export function radarMax(skills: Skill[]): number {
+  return Math.max(5, Math.ceil(Math.max(0, ...skills.map((s) => s.level))));
+}
+
+export type RadarPoint = Skill & {
+  /** Where this skill's level sits. The chart's centre is (0, 0). */
+  x: number;
+  y: number;
+  /** The outer end of this skill's spoke. */
+  axisX: number;
+  axisY: number;
+  labelX: number;
+  labelY: number;
+  anchor: "start" | "middle" | "end";
+};
+
+/** One point per skill, the first straight up and the rest clockwise, for a radar of the given radius. */
+export function radarPoints(skills: Skill[], radius: number): RadarPoint[] {
+  const max = radarMax(skills);
+  const labelGap = 10;
+  return skills.map((s, i) => {
+    const angle = (2 * Math.PI * i) / skills.length;
+    const dx = Math.sin(angle);
+    const dy = -Math.cos(angle);
+    const r = (Math.min(Math.max(s.level, 0), max) / max) * radius;
+    return {
+      ...s,
+      x: dx * r,
+      y: dy * r,
+      axisX: dx * radius,
+      axisY: dy * radius,
+      labelX: dx * (radius + labelGap),
+      labelY: dy * (radius + labelGap),
+      anchor: Math.abs(dx) < 0.01 ? "middle" : dx > 0 ? "start" : "end",
+    };
+  });
+}
+
+/** A skill name short enough to sit beside the radar: whole words up to 12 characters, stopping at "&". */
+export function shortSkillName(name: string): string {
+  const limit = 12;
+  const words = name.split(" ");
+  if (words[0].length > limit) return words[0].slice(0, limit) + "…";
+  let out = words[0];
+  for (const word of words.slice(1)) {
+    if (word === "&" || out.length + 1 + word.length > limit) break;
+    out += " " + word;
+  }
+  return out;
+}

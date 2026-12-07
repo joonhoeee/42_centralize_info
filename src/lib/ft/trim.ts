@@ -93,6 +93,8 @@ export function toMe(user: unknown, registeredEventIds: number[], registeredExam
     evalPoints: u.correction_point ?? 0,
     wallet: u.wallet ?? 0,
     host: u.location ?? null,
+    // By name, so the radar's spokes stay in the same place between refreshes.
+    skills: (cursus?.skills ?? []).map((s) => ({ name: s.name, level: s.level })).sort((a, b) => a.name.localeCompare(b.name)),
     registeredEventIds,
     registeredExamIds,
   };
