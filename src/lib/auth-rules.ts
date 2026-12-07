@@ -19,6 +19,22 @@ export function isKlAccount(profile: { campus?: { id: number }[] }): boolean {
   return (profile.campus ?? []).some((c) => c.id === KL_CAMPUS_ID);
 }
 
+/**
+ * The access token to act with right now. If the stored one has expired it is refreshed,
+ * and `refreshed` carries the new tokens so the caller can save them into the session cookie.
+ * Null means the person has to sign in again.
+ */
+export async function resolveUserToken(
+  mine: UserToken | undefined,
+  now: number,
+  doRefresh: (refreshToken: string) => Promise<Refreshed>,
+): Promise<{ accessToken: string; refreshed: UserToken | null } | null> {
+  if (!mine) return null;
+  const current = await refreshIfNeeded(mine, now, doRefresh);
+  if (current.error) return null;
+  return { accessToken: current.accessToken, refreshed: current === mine ? null : current };
+}
+
 const EARLY_S = 60; // treat the token as expired a minute early
 
 /** Swap an expired personal token for a new one. `now` is in milliseconds. */

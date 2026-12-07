@@ -1,9 +1,9 @@
 import { createFtClient, FtError } from "@/lib/ft/client";
 
-type Call = { url: string; method: string; headers: Record<string, string>; body: string };
+type Call = { url: string; method: string; headers: Record<string, string>; body: string; hasSignal: boolean };
 
 /** A fake 42: answers from a queue and records what it was asked. */
-function fake(queue: (Response | Error)[]) {
+function fake(queue: (Response | Error)[], hourlyBudget?: number) {
   const calls: Call[] = [];
   const sleeps: number[] = [];
   const clock = { t: 1_000_000 };
@@ -13,6 +13,7 @@ function fake(queue: (Response | Error)[]) {
       method: init?.method ?? "GET",
       headers: Object.fromEntries(new Headers(init?.headers).entries()),
       body: init?.body ? String(init.body) : "",
+      hasSignal: init?.signal instanceof AbortSignal,
     });
     const next = queue.shift();
     if (!next) throw new Error("fake 42: nothing queued for " + url);
@@ -22,6 +23,7 @@ function fake(queue: (Response | Error)[]) {
   const client = createFtClient({
     uid: "uid",
     secret: "sec",
+    hourlyBudget,
     fetchImpl,
     now: () => clock.t,
     sleep: async (ms) => {
@@ -75,7 +77,7 @@ test("on a 401 renews once and retries once", async () => {
 
 test("token call 401 becomes kind secret", async () => {
   const f = fake([json({ error: "invalid_client" }, 401)]);
-  const err = await f.client.get("/x").catch((e) => e);
+  const err = (await f.client.get("/x").catch((e: unknown) => e)) as FtError;
   expect(err).toBeInstanceOf(FtError);
   expect(err.kind).toBe("secret");
 });
@@ -134,7 +136,24 @@ test("asUser.delete resolves on 204", async () => {
 
 test("asUser 422 becomes kind refused carrying 42's message", async () => {
   const f = fake([json({ message: "Event is full" }, 422)]);
-  const err = await f.client.asUser("user-tok").post("/events_users", {}).catch((e) => e);
+  const err = (await f.client.asUser("user-tok").post("/events_users", {}).catch((e: unknown) => e)) as FtError;
   expect(err.kind).toBe("refused");
   expect(err.message).toBe("Event is full");
+});
+
+test("every request carries a timeout signal so a hung 42 cannot stall the queue", async () => {
+  const f = fake([token(), json({})]);
+  await f.client.get("/x");
+  expect(f.calls.every((c) => c.hasSignal)).toBe(true);
+});
+
+test("stops calling 42 once the hourly budget is used, and resumes an hour later", async () => {
+  const f = fake([token(), json({}), json({}), json({})], 3);
+  await f.client.get("/a");
+  await f.client.get("/b");
+  await expect(f.client.get("/c")).rejects.toMatchObject({ kind: "ratelimit" });
+  expect(f.calls).toHaveLength(3);
+  f.clock.t += 3_600_000;
+  await f.client.get("/c");
+  expect(f.calls).toHaveLength(4);
 });

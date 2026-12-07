@@ -2,7 +2,7 @@
 import { floorOfHost } from "./layout";
 import { skillPercent } from "./profile";
 import { weekGroup } from "./time";
-import type { Floor, FloorId, Occupant, Profile, Seat, UpcomingItem } from "./types";
+import type { Floor, FloorId, Me, Occupant, Profile, Seat, UpcomingItem } from "./types";
 
 export type UpcomingGroups = { this: UpcomingItem[]; next: UpcomingItem[]; later: UpcomingItem[] };
 
@@ -13,6 +13,21 @@ export function groupUpcoming(items: UpcomingItem[], now: Date): UpcomingGroups 
     groups[weekGroup(item.beginAt, now)].push(item);
   }
   return groups;
+}
+
+/**
+ * Is the person registered for this item? The server's list decides, except right after a
+ * click on Register / Unregister, when `overrides` holds the new state until the list reloads.
+ */
+export function isRegistered(
+  item: UpcomingItem,
+  me: Pick<Me, "registeredEventIds" | "registeredExamIds"> | null,
+  overrides: Record<string, boolean>,
+): boolean {
+  const override = overrides[`${item.kind}-${item.id}`];
+  if (override !== undefined) return override;
+  const ids = item.kind === "event" ? me?.registeredEventIds : me?.registeredExamIds;
+  return ids?.includes(item.id) ?? false;
 }
 
 /** The floor tab to open first: where the signed-in person is sitting, else the ground floor. */

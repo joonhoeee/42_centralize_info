@@ -1,13 +1,15 @@
 import { createFtClient, FtError, type FtClient } from "./client";
 
-let client: FtClient | null = null;
+// Kept on globalThis so a hot reload in development does not forget the token and the request pacing.
+const holder = globalThis as unknown as { __ftClient?: FtClient };
 
 function real(): FtClient {
+  let client = holder.__ftClient;
   if (!client) {
     const uid = process.env.FT_UID;
     const secret = process.env.FT_SECRET;
     if (!uid || !secret) throw new FtError("secret", 0);
-    client = createFtClient({ uid, secret });
+    client = holder.__ftClient = createFtClient({ uid, secret });
   }
   return client;
 }

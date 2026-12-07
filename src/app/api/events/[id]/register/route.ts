@@ -3,6 +3,7 @@
 import { errorResponse, guarded } from "@/lib/api";
 import { invalidate } from "@/lib/ft/cache";
 import { ft } from "@/lib/ft";
+import { FtError } from "@/lib/ft/client";
 import { getUserAccessToken } from "@/lib/session";
 import type { ApiError } from "@/lib/types";
 
@@ -21,14 +22,25 @@ async function act(
   run: (who: { userId: number; login: string; token: string; eventId: string }) => Promise<Response>,
 ): Promise<Response> {
   const eventId = (await ctx.params).id;
-  return guarded(async ({ userId, login }) => {
+  let setCookie: string | undefined;
+  const res = await guarded(async ({ userId, login }) => {
     if (!/^\d+$/.test(eventId)) return notFound("No such event.");
-    const token = await getUserAccessToken(req);
-    if (!token) return errorResponse("session");
-    const res = await run({ userId, login, token, eventId });
-    if (res.ok) invalidate(`me:${login}`); // so the "Registered" mark updates at once
-    return res;
+    const mine = await getUserAccessToken(req);
+    if (!mine) return errorResponse("session");
+    setCookie = mine.setCookie;
+    try {
+      const done = await run({ userId, login, token: mine.accessToken, eventId });
+      if (done.ok) invalidate(`me:${login}`); // so the "Registered" mark updates at once
+      return done;
+    } catch (err) {
+      if (err instanceof FtError && err.kind === "notfound") return notFound("That event no longer exists.");
+      throw err;
+    }
   });
+  // If the person's 42 token was refreshed on the way, save it, whatever the outcome:
+  // the old refresh token has been used up.
+  if (setCookie) res.headers.append("set-cookie", setCookie);
+  return res;
 }
 
 export function POST(req: Request, ctx: Ctx) {

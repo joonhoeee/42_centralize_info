@@ -5,6 +5,9 @@ const USER_AGENT = "42kl-dashboard/1.0"; // 42 rejects some default agents with 
 const MIN_GAP_MS = 550; // 42 allows 2 requests per second per app
 const RENEW_EARLY_MS = 5 * 60 * 1000;
 const PAGE_SIZE = 100; // the largest page 42 allows
+const TIMEOUT_MS = 10_000; // give up on a hung request so the queue keeps moving
+const HOUR_MS = 3_600_000;
+const DEFAULT_HOURLY_BUDGET = 1000; // 42 allows 1200 an hour; stop ourselves before 42 blocks the app
 
 export class FtError extends Error {
   constructor(
@@ -35,6 +38,8 @@ type Options = {
   fetchImpl?: typeof fetch;
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
+  /** Most requests we will send to 42 in any one hour. */
+  hourlyBudget?: number;
 };
 
 export function createFtClient(opts: Options): FtClient {
@@ -45,13 +50,22 @@ export function createFtClient(opts: Options): FtClient {
   // --- throttle: every request to 42 waits its turn in one queue -----------
   let queue: Promise<unknown> = Promise.resolve();
   let lastStart = -Infinity;
+  const budget = opts.hourlyBudget ?? DEFAULT_HOURLY_BUDGET;
+  let recentStarts: number[] = [];
   function send(url: string, init: RequestInit): Promise<Response> {
     const run = async () => {
       const wait = lastStart + MIN_GAP_MS - now();
       if (wait > 0) await sleep(wait);
+      recentStarts = recentStarts.filter((t) => now() - t < HOUR_MS);
+      if (recentStarts.length >= budget) throw new FtError("ratelimit", 429);
       lastStart = now();
+      recentStarts.push(lastStart);
       try {
-        return await fetchImpl(url, { ...init, headers: { "User-Agent": USER_AGENT, ...init.headers } });
+        return await fetchImpl(url, {
+          ...init,
+          headers: { "User-Agent": USER_AGENT, ...init.headers },
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+        });
       } catch {
         throw new FtError("network", 0);
       }

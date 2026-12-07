@@ -48,6 +48,7 @@ export type Profile = {
   inProgress: string[];
   finished: FinishedProject[];
 };
-export type Envelope<T> = { data: T; fetchedAt: number; stale: boolean };
+/** `stale` means 42 could not be reached and this is the last good answer; `staleReason` says why. */
+export type Envelope<T> = { data: T; fetchedAt: number; stale: boolean; staleReason?: ErrorKind };
 export type ErrorKind = "secret" | "notfound" | "ratelimit" | "upstream" | "network" | "session" | "refused";
 export type ApiError = { error: { kind: ErrorKind; message: string } };

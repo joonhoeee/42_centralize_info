@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { formatWhen } from "@/lib/time";
 import type { ApiError, Envelope, Me, UpcomingItem } from "@/lib/types";
-import { groupUpcoming } from "@/lib/view";
+import { groupUpcoming, isRegistered } from "@/lib/view";
 import { CardStatus } from "./CardStatus";
 
 type Props = {
@@ -12,16 +12,15 @@ type Props = {
   me: Me | null;
   now: number;
   /** Called after a register / unregister so the "Registered" marks refresh. */
-  onChanged: () => void;
+  onChanged: () => Promise<unknown>;
 };
 
 export function Upcoming({ env, error, me, now, onChanged }: Props) {
   const [busy, setBusy] = useState<number | null>(null);
   const [rowError, setRowError] = useState<Record<number, string>>({});
+  // What we just changed, shown at once while the server's list catches up.
+  const [overrides, setOverrides] = useState<Record<string, boolean>>({});
   const groups = groupUpcoming(env?.data ?? [], new Date(now));
-
-  const isRegistered = (item: UpcomingItem) =>
-    (item.kind === "event" ? me?.registeredEventIds : me?.registeredExamIds)?.includes(item.id) ?? false;
 
   async function toggle(item: UpcomingItem, registered: boolean) {
     if (busy !== null) return; // ignore double clicks
@@ -37,8 +36,12 @@ export function Upcoming({ env, error, me, now, onChanged }: Props) {
           return;
         }
         setRowError((e) => ({ ...e, [item.id]: body.error.message }));
+      } else {
+        setOverrides((o) => ({ ...o, [`${item.kind}-${item.id}`]: !registered }));
       }
-      onChanged();
+      // Wait for the fresh list before the button can be clicked again.
+      await onChanged();
+      setOverrides({});
     } catch {
       setRowError((e) => ({ ...e, [item.id]: "Can't reach the server. Check your connection." }));
     } finally {
@@ -47,7 +50,7 @@ export function Upcoming({ env, error, me, now, onChanged }: Props) {
   }
 
   const row = (item: UpcomingItem) => {
-    const registered = isRegistered(item);
+    const registered = isRegistered(item, me, overrides);
     return (
       <li key={`${item.kind}-${item.id}`}>
         <div className="event">

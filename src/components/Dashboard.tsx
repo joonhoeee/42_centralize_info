@@ -25,10 +25,7 @@ export function Dashboard() {
         error={upcoming.error}
         me={me.env?.data ?? null}
         now={now}
-        onChanged={() => {
-          me.reload();
-          upcoming.reload();
-        }}
+        onChanged={() => Promise.all([me.reload(), upcoming.reload()])}
       />
       <div className="wide">
         <SearchBox />

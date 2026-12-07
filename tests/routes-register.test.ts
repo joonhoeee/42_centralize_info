@@ -3,7 +3,7 @@ import { cached, clearAll } from "@/lib/ft/cache";
 
 const state = vi.hoisted(() => ({
   session: { userId: 101, login: "alice" } as { userId: number; login: string } | null,
-  userToken: "user-tok" as string | null,
+  userToken: { accessToken: "user-tok" } as { accessToken: string; setCookie?: string } | null,
 }));
 const user = vi.hoisted(() => ({ post: vi.fn(), delete: vi.fn() }));
 const ft = vi.hoisted(() => ({ get: vi.fn(), getAll: vi.fn(), asUser: vi.fn() }));
@@ -23,7 +23,7 @@ const call = (fn: typeof POST, id: string, body?: unknown) =>
 beforeEach(() => {
   clearAll();
   state.session = { userId: 101, login: "alice" };
-  state.userToken = "user-tok";
+  state.userToken = { accessToken: "user-tok" };
   for (const m of [user.post, user.delete, ft.get, ft.asUser]) m.mockReset();
   ft.asUser.mockReturnValue(user);
 });
@@ -85,4 +85,19 @@ test("non-numeric id → 404, no 42 call", async () => {
   }
   expect(ft.asUser).not.toHaveBeenCalled();
   expect(ft.get).not.toHaveBeenCalled();
+});
+
+test("when the personal token had to be refreshed, the response saves the new session cookie", async () => {
+  state.userToken = { accessToken: "fresh-tok", setCookie: "authjs.session-token=abc; Path=/; HttpOnly" };
+  user.post.mockResolvedValue({ id: 9 });
+  const res = await call(POST, "46174");
+  expect(ft.asUser).toHaveBeenCalledWith("fresh-tok");
+  expect(res.headers.get("set-cookie")).toBe("authjs.session-token=abc; Path=/; HttpOnly");
+});
+
+test("a deleted event on register → 404 with an event message, not a login message", async () => {
+  user.post.mockRejectedValue(new FtError("notfound", 404));
+  const res = await call(POST, "46174");
+  expect(res.status).toBe(404);
+  expect((await res.json()).error.message).toBe("That event no longer exists.");
 });
