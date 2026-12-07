@@ -139,3 +139,4 @@ a.button.primary { display: inline-block; border-radius: 6px; padding: 6px 12px;
 .card > .facts { margin-top: 8px; font-size: 13px; color: var(--muted); justify-content: center; }
 .card .tabs { flex-wrap: wrap; margin-bottom: 8px; }
 .matches.note { padding: 8px 10px; font-size: 13px; }
+ul.matches { max-height: 340px; overflow-y: auto; scroll-margin: 12px; }

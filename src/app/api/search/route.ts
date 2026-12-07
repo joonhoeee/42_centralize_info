@@ -5,7 +5,7 @@ import type { Envelope, Suggestion } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-const MOST = 8;
+const MOST = 20;
 
 /**
  * 42KL students whose login or full name contains `?q=`, for the search drop-down.

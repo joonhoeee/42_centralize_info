@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { messageFor } from "@/lib/messages";
 import { cleanLogin, searchText } from "@/lib/profile";
 import type { ApiError, Envelope, Suggestion } from "@/lib/types";
@@ -18,6 +18,7 @@ export function SearchBox() {
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState(-1);
   const [waiting, setWaiting] = useState(false);
+  const listRef = useRef<HTMLUListElement>(null);
   const [slow, setSlow] = useState(false);
   const [answered, setAnswered] = useState<string | null>(null);
 
@@ -118,6 +119,16 @@ export function SearchBox() {
   }
 
   const typed = searchText(text);
+
+  // The box sits low on the page: when the list opens, scroll so all of it is on screen.
+  // And when the arrow keys move past the visible rows, keep the chosen row in view.
+  const listShown = open && matches.length > 0;
+  useEffect(() => {
+    if (listShown) listRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [listShown, matches]);
+  useEffect(() => {
+    listRef.current?.querySelector("li.on")?.scrollIntoView({ block: "nearest" });
+  }, [picked]);
   const showList = open && matches.length > 0;
   // Say something while waiting, and when nothing matches, so the box never just sits there.
   const note =
@@ -155,7 +166,7 @@ export function SearchBox() {
           />
           {note && <div className="matches muted note">{note}</div>}
           {showList && (
-            <ul id="login-matches" className="matches" role="listbox">
+            <ul id="login-matches" className="matches" role="listbox" ref={listRef}>
               {matches.map((m, i) => (
                 <li
                   key={m.login}
