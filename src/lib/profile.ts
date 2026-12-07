@@ -43,3 +43,14 @@ export function splitProjects(list: RawProjectUser[]): { inProgress: string[]; f
     .sort((a, b) => (b.markedAt ?? "").localeCompare(a.markedAt ?? ""));
   return { inProgress, finished };
 }
+
+/**
+ * For search-as-you-type: the span of logins that start with what was typed, in the form 42's
+ * `range[login]` filter takes. Null when there are fewer than two characters or the text
+ * holds something a login cannot contain.
+ */
+export function loginRange(raw: string): { prefix: string; range: string } | null {
+  const prefix = raw.trim().toLowerCase();
+  if (!/^[a-z0-9-]{2,32}$/.test(prefix)) return null;
+  return { prefix, range: `${prefix},${prefix}zzzzzzzz` };
+}

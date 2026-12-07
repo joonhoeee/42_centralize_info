@@ -1,20 +1,18 @@
 "use client";
 
-import type { Me, Occupant, UpcomingItem } from "@/lib/types";
-import { ClusterMap } from "./ClusterMap";
+import Link from "next/link";
+import type { Me, UpcomingItem } from "@/lib/types";
 import { MeCard } from "./MeCard";
 import { SearchBox } from "./SearchBox";
 import { Upcoming } from "./Upcoming";
 import { useNow, usePolling } from "./usePolling";
 
-const THIRTY_SECONDS = 30_000;
 const TEN_MINUTES = 600_000;
 
-/** The first view: my status, upcoming events, student search, and the live cluster map. */
+/** The first view: my status, upcoming events, student search, and the way to the cluster map. */
 export function Dashboard() {
   const me = usePolling<Me>("/api/me", TEN_MINUTES);
   const upcoming = usePolling<UpcomingItem[]>("/api/upcoming", TEN_MINUTES);
-  const locations = usePolling<Occupant[]>("/api/locations", THIRTY_SECONDS);
   const now = useNow(1000);
 
   return (
@@ -30,9 +28,16 @@ export function Dashboard() {
       <div className="wide">
         <SearchBox />
       </div>
-      <div className="wide">
-        <ClusterMap env={locations.env} error={locations.error} me={me.env ? { login: me.env.data.login, host: me.env.data.host } : null} now={now} />
-      </div>
+      {/* The map lives on its own page: it asks 42 every 30 seconds, so it only runs when someone opens it. */}
+      <section className="card wide map-entry">
+        <div>
+          <b>Cluster map</b>
+          <div className="muted">Who is at which seat right now, floor by floor.</div>
+        </div>
+        <Link className="button primary" href="/map">
+          Open cluster map
+        </Link>
+      </section>
     </div>
   );
 }

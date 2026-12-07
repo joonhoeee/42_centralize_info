@@ -122,3 +122,18 @@ button.link { border: 0; padding: 0; text-decoration: underline; }
 .radar-skill.on .radar-label { fill: var(--text); font-weight: 600; }
 .radar-skill.on .radar-dot { r: 4.5px; }
 .radar-note { text-align: center; margin: 4px 0 0; font-size: 12px; }
+
+/* Search drop-down */
+.search-field { position: relative; flex: 1 1 180px; min-width: 0; display: flex; }
+.search-field input { flex: 1 1 auto; width: 100%; }
+.matches { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 10; margin: 0; padding: 4px; list-style: none; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 18px rgb(0 0 0 / 0.18); }
+.matches li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 8px; border-radius: 5px; cursor: pointer; }
+.matches li.on { background: var(--bg); }
+.matches li span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Link that looks like the primary button, and the row that leads to the map */
+a.button.primary { display: inline-block; border-radius: 6px; padding: 6px 12px; background: var(--accent); color: #fff; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.map-entry { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+/* Extra facts under the person card on a profile */
+.card > .facts { margin-top: 8px; font-size: 13px; color: var(--muted); justify-content: center; }

@@ -5,7 +5,9 @@ import { useEffect, useState } from "react";
 import { messageFor } from "@/lib/messages";
 import type { ApiError, Envelope, Profile } from "@/lib/types";
 import { skillRows } from "@/lib/view";
-import { Avatar } from "./Avatar";
+import { PersonSummary } from "./PersonSummary";
+import { SkillsRadar } from "./SkillsRadar";
+import { useNow } from "./usePolling";
 
 /** The second view: one student's details, skills and projects. `login` is null when the address was not a possible login. */
 export function ProfileView({ login, raw }: { login: string | null; raw: string }) {
@@ -44,22 +46,19 @@ export function ProfileView({ login, raw }: { login: string | null; raw: string 
 
 function Details({ p }: { p: Profile }) {
   const skills = skillRows(p.skills);
+  const now = useNow(60_000);
   return (
-    <>
-      <section className="card profile-head">
-        <Avatar photo={p.photo} login={p.login} size={96} />
-        <div>
-          <div className="name">{p.fullName}</div>
-          <div className="login">
-            {p.login}
-            {p.email ? ` · ${p.email}` : ""}
-          </div>
-          <div className="facts">
-            <span>{p.level === null ? "No cursus yet" : `Level ${p.level.toFixed(2)} (${p.cursusName})`}</span>
-            <span>{p.host ?? "Not at a cluster"}</span>
-            <span>Wallet {p.wallet} ₳</span>
-            <span>Eval pts {p.evalPoints}</span>
-          </div>
+    <div className="grid">
+      {/* The same card as "me" on the dashboard, for this student. */}
+      <section className="card">
+        <div className="me">
+          <PersonSummary person={p} now={now} />
+        </div>
+        <SkillsRadar skills={p.skills} />
+        <div className="facts">
+          {p.cursusName && <span>{p.cursusName}</span>}
+          <span>{p.host ? `At ${p.host}` : "Not at a cluster"}</span>
+          {p.email && <span>{p.email}</span>}
           <a href={`https://profile.intra.42.fr/users/${p.login}`} target="_blank" rel="noreferrer">
             Open on intra
           </a>
@@ -81,7 +80,7 @@ function Details({ p }: { p: Profile }) {
         ))}
       </section>
 
-      <section className="card">
+      <section className="card wide">
         <h2>Projects</h2>
         {p.inProgress.length > 0 && <p>In progress: {p.inProgress.join(", ")}</p>}
         {p.finished.length === 0 && <p className="muted">No finished projects yet</p>}
@@ -98,6 +97,6 @@ function Details({ p }: { p: Profile }) {
           ))}
         </ul>
       </section>
-    </>
+    </div>
   );
 }

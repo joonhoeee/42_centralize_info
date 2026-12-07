@@ -1,7 +1,7 @@
 // Turn 42's large JSON answers into the small shapes the page needs.
 // Nothing leaves the server that the page does not use (no phone numbers, no tokens).
 import { pickCursus, splitProjects, type RawProjectUser } from "../profile";
-import type { Me, Occupant, Profile, UpcomingItem } from "../types";
+import type { Me, Occupant, Profile, Suggestion, UpcomingItem } from "../types";
 
 type RawImage = { link?: string | null; versions?: { small?: string; medium?: string } } | null;
 type RawCursusUser = {
@@ -110,6 +110,8 @@ export function toProfile(user: unknown): Profile {
     email: u.email ?? null,
     photo: photo(u.image, "medium"),
     level: cursus?.level ?? null,
+    grade: cursus?.grade ?? null,
+    blackholedAt: cursus?.blackholed_at ?? null,
     cursusName: cursus?.cursus.name ?? null,
     host: u.location ?? null,
     wallet: u.wallet ?? 0,
@@ -118,4 +120,9 @@ export function toProfile(user: unknown): Profile {
     inProgress: projects.inProgress,
     finished: projects.finished,
   };
+}
+
+/** Search results: login and name only. */
+export function toSuggestions(raw: unknown[]): Suggestion[] {
+  return (raw as RawUser[]).map((u) => ({ login: u.login, fullName: fullName(u) }));
 }

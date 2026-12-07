@@ -85,3 +85,8 @@ test("toMe carries the skills of the cursus the level comes from, sorted by name
   ]);
   expect(toMe(bare, [], []).skills).toEqual([]);
 });
+
+test("toProfile carries what the Me card shows: grade and blackhole date", () => {
+  expect(toProfile(full)).toMatchObject({ grade: "Cadet", blackholedAt: "2027-04-20T00:42:00.000Z" });
+  expect(toProfile(bare)).toMatchObject({ grade: null, blackholedAt: null });
+});

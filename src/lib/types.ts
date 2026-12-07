@@ -42,6 +42,8 @@ export type Profile = {
   email: string | null;
   photo: string | null;
   level: number | null;
+  grade: string | null;
+  blackholedAt: string | null;
   cursusName: string | null;
   host: string | null;
   wallet: number;
@@ -50,6 +52,8 @@ export type Profile = {
   inProgress: string[];
   finished: FinishedProject[];
 };
+/** One line of the search drop-down. */
+export type Suggestion = { login: string; fullName: string };
 /** `stale` means 42 could not be reached and this is the last good answer; `staleReason` says why. */
 export type Envelope<T> = { data: T; fetchedAt: number; stale: boolean; staleReason?: ErrorKind };
 export type ErrorKind = "secret" | "notfound" | "ratelimit" | "upstream" | "network" | "session" | "refused";

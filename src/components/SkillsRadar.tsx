@@ -6,8 +6,10 @@ import { radarMax, radarPoints, shortSkillName } from "@/lib/view";
 const RADIUS = 78;
 
 /** The signed-in student's skills as a radar: one spoke per skill, the filled shape is their levels. */
-export function SkillsRadar({ skills }: { skills: { name: string; level: number }[] }) {
+export function SkillsRadar({ skills: given }: { skills: { name: string; level: number }[] }) {
   const [active, setActive] = useState<string | null>(null);
+  // By name, so each skill keeps its place whoever is shown.
+  const skills = [...given].sort((a, b) => a.name.localeCompare(b.name));
 
   if (skills.length === 0) return <p className="muted radar-note">No skills yet</p>;
   // Fewer than three skills cannot make a shape, so list them.

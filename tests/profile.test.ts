@@ -45,3 +45,18 @@ test("splitProjects keeps failed ones and orders finished newest first", () => {
     { name: "old-pass", mark: 100, passed: true, markedAt: "2026-09-01T00:00:00Z" },
   ]);
 });
+
+import { loginRange } from "@/lib/profile";
+
+test("loginRange: the span of logins that start with what was typed", () => {
+  expect(loginRange("jo")).toEqual({ prefix: "jo", range: "jo,jozzzzzzzz" });
+  expect(loginRange("  JoH ")).toEqual({ prefix: "joh", range: "joh,johzzzzzzzz" });
+});
+
+test("loginRange: too short, or not something a login can contain → null", () => {
+  expect(loginRange("j")).toBeNull();
+  expect(loginRange("")).toBeNull();
+  expect(loginRange("jo hn")).toBeNull();
+  expect(loginRange("jo,zz")).toBeNull();
+  expect(loginRange("../x")).toBeNull();
+});
