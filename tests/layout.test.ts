@@ -25,3 +25,53 @@ test("counts per floor; unknown hosts are kept aside, not dropped", () => {
 test("same login on two hosts counts twice", () => {
   expect(countByFloor([occ("u82z05s02"), occ("u82z05s06")]).GF).toBe(2);
 });
+
+test("each floor has its name, picture and drawing size", () => {
+  expect(FLOORS.map((f) => [f.id, f.name, f.image, f.width, f.height])).toEqual([
+    ["GF", "182/181/180, GF", "/floors/182-181-180GF.svg", 1055, 567],
+    ["1F", "182/181/180, 1F", "/floors/182-181-1801F.svg", 1056, 524],
+    ["2F", "190/191, GF", "/floors/190-191GF.svg", 1056, 565],
+    ["3F", "190/191, 1F", "/floors/190-1911F.svg", 1056, 531],
+  ]);
+});
+
+test("seats are 3.42% of the drawing wide and 6% tall", () => {
+  for (const f of FLOORS) {
+    expect(f.seat.w).toBeCloseTo(f.width * 0.0342, 1);
+    expect(f.seat.h).toBeCloseTo(f.height * 0.06, 1);
+  }
+});
+
+test("seats sit where locatepeer puts them", () => {
+  const at = (host: string) => FLOORS.flatMap((f) => f.seats).find((s) => s.host === host)!;
+  expect(at("u82z05s06").x).toBeCloseTo(15.8, 0); // GF: left 1.5%, top 5%
+  expect(at("u82z05s06").y).toBeCloseTo(28.4, 0);
+  expect(at("u81z08s01").x).toBeCloseTo(348.5, 0); // 1F: left 33%, top 88%
+  expect(at("u81z08s01").y).toBeCloseTo(461.1, 0);
+  expect(at("u81z10s01").x).toBeCloseTo(480.5, 0); // locatepeer's u81z09s01: left 45.5%, top 28%
+  expect(at("u81z10s01").y).toBeCloseTo(146.7, 0);
+});
+
+test("only the slanted-wing seats are tilted", () => {
+  const tilted = (id: string) => FLOORS.find((f) => f.id === id)!.seats.filter((s) => s.rotate);
+  expect(tilted("GF")).toHaveLength(0);
+  expect(tilted("1F").map((s) => s.rotate)).toEqual([40, 40, 40, 40, 40, 40]);
+  expect(tilted("2F").map((s) => s.rotate)).toEqual([40, 40]);
+  expect(tilted("3F")).toHaveLength(10);
+  expect(new Set(tilted("3F").map((s) => s.rotate))).toEqual(new Set([45]));
+});
+
+test("every seat is inside its drawing", () => {
+  for (const f of FLOORS) for (const s of f.seats) {
+    expect(s.x).toBeGreaterThanOrEqual(0);
+    expect(s.y).toBeGreaterThanOrEqual(0);
+    expect(s.x + f.seat.w).toBeLessThanOrEqual(f.width);
+    expect(s.y + f.seat.h).toBeLessThanOrEqual(f.height);
+  }
+});
+
+test("no seat was lost or renamed", () => {
+  const hosts = FLOORS.flatMap((f) => f.seats.map((s) => s.host));
+  expect(hosts.filter((h) => h.startsWith("u81z09"))).toEqual([]);
+  expect(hosts.filter((h) => h.startsWith("u81z10")).sort()).toEqual(["u81z10s01", "u81z10s02", "u81z10s03", "u81z10s04", "u81z10s05", "u81z10s06"]);
+});

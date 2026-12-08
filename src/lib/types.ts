@@ -1,10 +1,13 @@
 export type FloorId = "GF" | "1F" | "2F" | "3F";
-export type Seat = { host: string; x: number; y: number; rotate?: [number, number, number] };
+export type Seat = { host: string; x: number; y: number; rotate?: number }; // rotate in degrees, around the seat's centre
 export type Floor = {
   id: FloorId;
+  name: string; // "182/181/180, GF"
+  image: string; // "/floors/182-181-180GF.svg"
+  width: number; // the drawing's size, also the SVG viewBox
+  height: number;
+  seat: { w: number; h: number };
   seats: Seat[];
-  walls: [number, number, number, number][];
-  labels: [string, number, number][];
 };
 export type Occupant = { host: string; login: string; photo: string | null; since: string };
 export type UpcomingItem = {

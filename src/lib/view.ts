@@ -1,8 +1,7 @@
 // Small pure helpers behind the page components, kept here so they can be tested without a browser.
-import { floorOfHost } from "./layout";
 import { skillPercent } from "./profile";
 import { weekGroup } from "./time";
-import type { Floor, FloorId, Me, Occupant, Profile, Seat, UpcomingItem } from "./types";
+import type { Floor, Me, Occupant, Profile, Seat, UpcomingItem } from "./types";
 
 export type UpcomingGroups = { this: UpcomingItem[]; next: UpcomingItem[]; later: UpcomingItem[] };
 
@@ -30,16 +29,16 @@ export function isRegistered(
   return ids?.includes(item.id) ?? false;
 }
 
-/** The floor tab to open first: where the signed-in person is sitting, else the ground floor. */
-export function defaultFloor(myHost: string | null): FloorId {
-  return (myHost && floorOfHost(myHost)) || "GF";
-}
-
 /** Every seat on a floor, each with whoever is logged in there. */
 export function seatsWithOccupants(floor: Floor, occ: Occupant[]): { seat: Seat; occupants: Occupant[] }[] {
   const byHost = new Map<string, Occupant[]>();
   for (const o of occ) byHost.set(o.host, [...(byHost.get(o.host) ?? []), o]);
   return floor.seats.map((seat) => ({ seat, occupants: byHost.get(seat.host) ?? [] }));
+}
+
+/** How many seats on a floor have nobody logged in. */
+export function freeSeats(floor: Floor, occ: Occupant[]): number {
+  return seatsWithOccupants(floor, occ).filter((r) => r.occupants.length === 0).length;
 }
 
 /** A steady colour (hue 0-359) for a login, so each person's initials tile is easy to tell apart. */
