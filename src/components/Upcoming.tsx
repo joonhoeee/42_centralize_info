@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { formatWhen } from "@/lib/time";
 import type { ApiError, Envelope, Me, UpcomingItem } from "@/lib/types";
-import { groupUpcoming, isRegistered } from "@/lib/view";
+import { groupUpcoming, isRegistered, openItem } from "@/lib/view";
 import { CardStatus } from "./CardStatus";
+import { EventDetails } from "./EventDetails";
 
 type Props = {
   env: Envelope<UpcomingItem[]> | null;
@@ -20,7 +21,11 @@ export function Upcoming({ env, error, me, now, onChanged }: Props) {
   const [rowError, setRowError] = useState<Record<number, string>>({});
   // What we just changed, shown at once while the server's list catches up.
   const [overrides, setOverrides] = useState<Record<string, boolean>>({});
+  // Which item's details pop-up is open, as "event-123" or "exam-45".
+  const [openKey, setOpenKey] = useState<string | null>(null);
   const groups = groupUpcoming(env?.data ?? [], new Date(now));
+  // Looked up again on every refresh, so the pop-up shows fresh data and closes if the item is gone.
+  const opened = openItem(env?.data ?? [], openKey);
 
   async function toggle(item: UpcomingItem, registered: boolean) {
     if (busy !== null) return; // ignore double clicks
@@ -52,6 +57,21 @@ export function Upcoming({ env, error, me, now, onChanged }: Props) {
     }
   }
 
+  // The Register / Unregister control, shared by the row and the details pop-up.
+  const action = (item: UpcomingItem, registered: boolean) =>
+    item.kind === "exam" && registered ? (
+      // 42 gives apps no way to undo an exam registration, so that part stays on intra.
+      <a className="small" href="https://profile.intra.42.fr/" target="_blank" rel="noreferrer">
+        Unregister on intra
+      </a>
+    ) : (
+      me && (
+        <button className="small" disabled={busy !== null} onClick={() => toggle(item, registered)}>
+          {busy === item.id ? "…" : registered ? "Unregister" : "Register"}
+        </button>
+      )
+    );
+
   const row = (item: UpcomingItem) => {
     const registered = isRegistered(item, me, overrides);
     return (
@@ -60,22 +80,13 @@ export function Upcoming({ env, error, me, now, onChanged }: Props) {
           <span className="when">{formatWhen(item.beginAt, new Date(now))}</span>
           <span className={`tag ${item.kind}`}>{item.kind === "exam" ? "Exam" : "Event"}</span>
           <span className="what">
-            {item.name}
+            <button type="button" className="event-name" title="Show details" onClick={() => setOpenKey(`${item.kind}-${item.id}`)}>
+              {item.name}
+            </button>
             {item.location ? <span className="muted"> · {item.location}</span> : null}
           </span>
           {registered && <span className="registered">✓ Registered</span>}
-          {item.kind === "exam" && registered ? (
-            // 42 gives apps no way to undo an exam registration, so that part stays on intra.
-            <a className="small" href="https://profile.intra.42.fr/" target="_blank" rel="noreferrer">
-              Unregister on intra
-            </a>
-          ) : (
-            me && (
-              <button className="small" disabled={busy !== null} onClick={() => toggle(item, registered)}>
-                {busy === item.id ? "…" : registered ? "Unregister" : "Register"}
-              </button>
-            )
-          )}
+          {action(item, registered)}
         </div>
         {rowError[item.id] ? <p className="error">{rowError[item.id]}</p> : null}
       </li>
@@ -105,6 +116,13 @@ export function Upcoming({ env, error, me, now, onChanged }: Props) {
         </ul>
       )}
       <CardStatus env={env} error={error} now={now} />
+      <EventDetails
+        item={opened}
+        registered={opened ? isRegistered(opened, me, overrides) : false}
+        error={opened ? rowError[opened.id] : undefined}
+        actions={opened ? action(opened, isRegistered(opened, me, overrides)) : null}
+        onClose={() => setOpenKey(null)}
+      />
     </section>
   );
 }
