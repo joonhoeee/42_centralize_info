@@ -24,7 +24,8 @@
 }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; max-width: 100vw; overflow-x: hidden; }
+/* clip, not hidden: hidden would turn body into a scroll box and stop the quick links column from staying in view. */
+html, body { margin: 0; max-width: 100vw; overflow-x: clip; }
 body { background: var(--bg); color: var(--text); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 a { color: inherit; }
 h1 { font-size: 20px; margin: 0; }
@@ -38,9 +39,10 @@ main { max-width: 1100px; margin: 0 auto; padding: 16px; }
 .links { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 6px; }
 .links a { display: flex; justify-content: space-between; gap: 8px; border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; background: var(--card); text-decoration: none; }
 .links a:hover, .links a:focus-visible { border-color: var(--accent); }
+.links a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .links h2 { margin: 10px 0 0; }
 /* No room at the left on a narrow screen: the links become a row under the header. */
-@media (max-width: 900px) {
+@media (max-width: 1024px) {
   .page-body { grid-template-columns: minmax(0, 1fr); }
   .links { position: static; flex-direction: row; flex-wrap: wrap; }
   .links h2 { display: none; }

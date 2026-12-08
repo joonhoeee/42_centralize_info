@@ -71,7 +71,7 @@ of the existing cards:
   `rel="noopener noreferrer"`, so the opened site cannot reach back into the dashboard.
 - "Games" is a small heading in the style of the card headings.
 
-**Narrow screens.** Below about 900px there is no room at the left: the links become one row
+**Narrow screens.** Below about 1024px there is no room at the left: the links become one row
 under the header that wraps onto more lines if needed, with the "Games" heading dropped.
 
 ## Left to the builder
