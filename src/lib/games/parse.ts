@@ -39,9 +39,9 @@ export function parseShare(raw: string): { ok: true; score: Score } | { ok: fals
     return { ok: true, score: { game: "wordle", puzzle, solved, value: guesses, hints: 0, hard: Boolean(wordle[3]) } };
   }
 
-  // Krillion #57 🦐 8421  <tiers>      (⟲ archive, ∞ unlimited and Shuffle are other modes)
+  // Krillion #57 🦐 8421  <tiers>, with the points on the same line or the next      (⟲ archive, ∞ unlimited and Shuffle are other modes)
   if (/^Krillion\b/m.test(text)) {
-    const krillion = /^Krillion #(\d+) 🦐 (\d[\d,]*)/m.exec(text);
+    const krillion = /^Krillion #(\d+)\s*🦐\s*(\d[\d,]*)/m.exec(text);
     if (!krillion) return no("Only Krillion's daily dive counts here, not archive, unlimited or shuffle games.");
     const puzzle = Number(krillion[1]);
     if (puzzle < 1) return no("That Krillion result isn't possible.");

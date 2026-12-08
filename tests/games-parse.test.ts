@@ -21,6 +21,11 @@ test("Wordle: a fail is X/6 and counts as 6 guesses unsolved; * is hard mode", (
 test("Krillion: day and points, with tiers and the optional link after", () => {
   expect(ok("Krillion #57 🦐 8421  🟦🟦🟪  https://krillion.io")).toEqual({ game: "krillion", puzzle: 57, solved: true, value: 8421, hints: 0, hard: false });
 });
+test("Krillion: what the Share button really copies puts the points on their own line", () => {
+  expect(ok("Krillion #145 🦐\n355\n\n🐟🦑🐟🐟🦑🦑🏮")).toEqual({ game: "krillion", puzzle: 145, solved: true, value: 355, hints: 0, hard: false });
+  expect(ok("Krillion #145 🦐\r\n1,355\r\n\r\n🐟")).toMatchObject({ value: 1355 });
+  refused("Krillion #145 🦐\n\n🐟🦑");
+});
 test("Krillion: archive, unlimited and shuffle games are not the daily one", () => {
   for (const t of ["Krillion ⟲ #12 🦐 900  🟦", "Krillion ∞ #3 🦐 900  🟦", "Krillion Shuffle ∞ 🦐 900  🟦"]) expect(refused(t)).toMatch(/daily/i);
 });
