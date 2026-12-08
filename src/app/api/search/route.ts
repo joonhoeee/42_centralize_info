@@ -4,6 +4,8 @@ import { matchPeople } from "@/lib/profile";
 import type { Envelope, Suggestion } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+// The first search of the day loads every student from 42, which takes about a quarter of a minute.
+export const maxDuration = 60;
 
 const MOST = 20;
 

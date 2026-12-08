@@ -47,6 +47,26 @@ npm test           # unit tests, no network
 node --env-file=.env node_modules/vitest/vitest.mjs run --config vitest.live.config.ts   # 5-6 real calls to 42
 ```
 
+## Deploying to Vercel
+
+The site is deployed from this folder with the Vercel CLI (`npm install --global vercel`, then `vercel login`).
+
+1. `vercel link` once, to create or pick the project.
+2. In the project's settings, for **Production**, set `FT_UID`, `FT_SECRET`, a new `AUTH_SECRET`
+   (`openssl rand -base64 33`) and `FT_HOURLY_BUDGET=300`.
+3. On intra, add `https://<your address>/api/auth/callback/42-school` to the 42 app's redirect URIs.
+   Keep the localhost one for local work.
+4. `vercel deploy --prod`.
+
+Things to know:
+
+- Vercel runs several copies of the site. They share what they fetch from 42 through Vercel's Runtime Cache
+  (`src/lib/ft/shared-cache.ts`); off Vercel that layer is simply absent.
+- The hosted site and a local one use the same 42 app, so they share its limit of 1200 requests an hour.
+- 42 rotates the app secret about every four weeks. When it does, update `FT_SECRET` on Vercel and deploy again.
+- Only the production address can sign in: preview deployments have other addresses, which 42 does not know.
+- `.vercelignore` lists what is not uploaded (`.env`, docs, tests, reference files).
+
 ## How it works
 
 ```

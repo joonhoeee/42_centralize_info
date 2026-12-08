@@ -1,0 +1,13 @@
+# Kept out of what is uploaded to Vercel. (When this file exists, Vercel reads it instead of .gitignore.)
+node_modules
+.next
+.git
+.env
+.env.*
+!.env.example
+.superpowers
+docs
+reference
+tests
+scripts
+*.pdf
