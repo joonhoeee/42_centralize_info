@@ -7,7 +7,12 @@ const RENEW_EARLY_MS = 5 * 60 * 1000;
 const PAGE_SIZE = 100; // the largest page 42 allows
 const TIMEOUT_MS = 10_000; // give up on a hung request so the queue keeps moving
 const HOUR_MS = 3_600_000;
-const DEFAULT_HOURLY_BUDGET = 1000; // 42 allows 1200 an hour; stop ourselves before 42 blocks the app
+// 42 allows 1200 an hour; stop ourselves before 42 blocks the app. Where several copies of the site run
+// (Vercel), each copy counts for itself, so FT_HOURLY_BUDGET sets a smaller share for each.
+function defaultHourlyBudget(): number {
+  const fromEnv = Number(process.env.FT_HOURLY_BUDGET);
+  return Number.isInteger(fromEnv) && fromEnv > 0 ? fromEnv : 1000;
+}
 
 export class FtError extends Error {
   constructor(
@@ -50,7 +55,7 @@ export function createFtClient(opts: Options): FtClient {
   // --- throttle: every request to 42 waits its turn in one queue -----------
   let queue: Promise<unknown> = Promise.resolve();
   let lastStart = -Infinity;
-  const budget = opts.hourlyBudget ?? DEFAULT_HOURLY_BUDGET;
+  const budget = opts.hourlyBudget ?? defaultHourlyBudget();
   let recentStarts: number[] = [];
   function send(url: string, init: RequestInit): Promise<Response> {
     const run = async () => {

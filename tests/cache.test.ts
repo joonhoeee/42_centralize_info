@@ -88,3 +88,83 @@ test("invalidate during a running load: the old answer is not kept", async () =>
   const load = vi.fn(async () => "after");
   expect((await cached("k", 100, load, now)).data).toBe("after");
 });
+
+// --- with a cache shared between hosted copies -----------------------------
+import type { SharedCache, SharedEntry } from "@/lib/ft/shared-cache";
+
+function fakeShared(initial?: SharedEntry, down = false) {
+  let entry: SharedEntry | null = initial ?? null;
+  const shared: SharedCache = {
+    get: vi.fn(async () => (down ? { status: "down" as const } : entry ? { status: "hit" as const, entry } : { status: "miss" as const })),
+    set: vi.fn(async (_k: string, e: SharedEntry) => void (entry = e)),
+    delete: vi.fn(async () => void (entry = null)),
+  };
+  return shared;
+}
+
+test("another copy already fetched it: no load, and its fetch time is reported", async () => {
+  const load = vi.fn(async () => "mine");
+  const shared = fakeShared({ data: "theirs", fetchedAt: 950 });
+  expect(await cached("k", 100, load, now, shared)).toEqual({ data: "theirs", fetchedAt: 950, stale: false });
+  expect(load).not.toHaveBeenCalled();
+});
+
+test("the shared entry is older than the ttl: loads, and shares the new value", async () => {
+  const load = vi.fn(async () => "new");
+  const shared = fakeShared({ data: "old", fetchedAt: 800 });
+  expect(await cached("k", 100, load, now, shared)).toEqual({ data: "new", fetchedAt: 1000, stale: false });
+  expect(shared.set).toHaveBeenCalledWith("k", { data: "new", fetchedAt: 1000 }, 3600);
+});
+
+test("shared entries are kept six times the ttl, at least an hour and at most two days", async () => {
+  const forDay = fakeShared();
+  const forTwentyMin = fakeShared();
+  await cached("day", 86_400_000, async () => 1, now, forDay);
+  await cached("twenty-min", 1_200_000, async () => 1, now, forTwentyMin);
+  expect(forDay.set).toHaveBeenCalledWith("day", expect.anything(), 172_800);
+  expect(forTwentyMin.set).toHaveBeenCalledWith("twenty-min", expect.anything(), 7200);
+});
+
+test("memory is not trusted over the shared cache: an entry another copy invalidated is loaded again", async () => {
+  const load = vi.fn().mockResolvedValueOnce("a").mockResolvedValueOnce("b");
+  const shared = fakeShared();
+  await cached("k", 100, load, now, shared);
+  await shared.delete("k"); // what another copy's invalidate does
+  t += 10;
+  expect((await cached("k", 100, load, now, shared)).data).toBe("b");
+});
+
+test("42 is down and this copy never fetched: the shared entry is served as stale, with the reason", async () => {
+  const shared = fakeShared({ data: "old", fetchedAt: 100 });
+  const load = vi.fn(async () => Promise.reject(new FtError("network", 0)));
+  expect(await cached("k", 100, load, now, shared)).toEqual({ data: "old", fetchedAt: 100, stale: true, staleReason: "network" });
+});
+
+test("42 is down and nothing is shared: the error comes out, as without a shared cache", async () => {
+  await expect(cached("k", 100, async () => Promise.reject(new Error("down")), now, fakeShared())).rejects.toThrow("down");
+});
+
+test("the shared cache is down: this copy's memory is used, and 42 is asked only when that is old", async () => {
+  const load = vi.fn().mockResolvedValueOnce("a").mockResolvedValueOnce("b");
+  const shared = fakeShared(undefined, true);
+  await cached("k", 100, load, now, shared);
+  t += 50;
+  expect((await cached("k", 100, load, now, shared)).data).toBe("a");
+  t += 60;
+  expect((await cached("k", 100, load, now, shared)).data).toBe("b");
+  expect(load).toHaveBeenCalledTimes(2);
+});
+
+test("concurrent calls share one shared lookup and one load", async () => {
+  const load = vi.fn(async () => "a");
+  const shared = fakeShared();
+  await Promise.all([cached("k", 100, load, now, shared), cached("k", 100, load, now, shared)]);
+  expect(shared.get).toHaveBeenCalledTimes(1);
+  expect(load).toHaveBeenCalledTimes(1);
+});
+
+test("invalidate also removes the shared entry", async () => {
+  const shared = fakeShared({ data: "old", fetchedAt: 990 });
+  invalidate("k", shared);
+  expect(shared.delete).toHaveBeenCalledWith("k");
+});
