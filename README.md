@@ -50,7 +50,7 @@ node --env-file=.env node_modules/vitest/vitest.mjs run --config vitest.live.con
 ## Leaderboard
 
 `/leaderboard` shows a daily board for Wordle, Krillion and Contexto. A student finishes a game, presses its
-Share button and pastes the copied text; the site reads the score from it (`src/lib/games/parse.ts`) and posts
+Share button and presses "Paste and post" (or pastes the copied text into the box); the site reads the score from it (`src/lib/games/parse.ts`) and posts
 it under their intra login. One score per student per game per puzzle, and only for today's puzzle.
 
 - Scores are kept in a Postgres table at Neon (`src/lib/games/store.ts`), created on first use. It needs

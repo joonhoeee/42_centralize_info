@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { Board } from "@/app/api/leaderboard/route";
+import { readClipboard } from "@/lib/games/clipboard";
 import { GAMES, MAX_TEXT, type Game } from "@/lib/games/parse";
 
 /** One game's board for one puzzle: rank, who, score. */
@@ -82,12 +83,25 @@ export function LeaderboardView() {
     setPuzzle(number);
   };
 
-  async function post(event: React.FormEvent) {
+  /** One press: take what the game's Share button copied and post it. */
+  async function pasteAndPost() {
+    setNote(null);
+    const copied = await readClipboard(navigator.clipboard);
+    if (!copied.ok) return setNote({ kind: "error", text: copied.message });
+    setText(copied.text.slice(0, MAX_TEXT));
+    await send(copied.text);
+  }
+
+  function post(event: React.FormEvent) {
     event.preventDefault();
+    return send(text);
+  }
+
+  async function send(shareText: string) {
     setPosting(true);
     setNote(null);
     try {
-      const res = await fetch("/api/leaderboard", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
+      const res = await fetch("/api/leaderboard", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: shareText }) });
       const body = await res.json();
       if (res.status === 401) return window.location.assign("/signin");
       if (!res.ok) return setNote({ kind: "error", text: body?.error?.message ?? "That could not be posted." });
@@ -110,11 +124,19 @@ export function LeaderboardView() {
       <section className="card">
         <h2>Post your score</h2>
         <form className="paste" onSubmit={post}>
-          <label htmlFor="share-text">Finish today&apos;s Wordle, Krillion or Contexto, press the game&apos;s Share button, and paste what it copies here.</label>
+          <p className="paste-how">Finish today&apos;s Wordle, Krillion or Contexto and press the game&apos;s Share button. Then:</p>
+          <div className="paste-foot">
+            <button type="button" className="primary" onClick={pasteAndPost} disabled={posting}>
+              {posting ? "Posting…" : "Paste and post"}
+            </button>
+          </div>
+          <label htmlFor="share-text" className="muted">
+            Or paste it here yourself:
+          </label>
           <textarea id="share-text" rows={4} maxLength={MAX_TEXT} value={text} onChange={(e) => setText(e.target.value)} placeholder="Wordle 1,234 3/6" />
           <div className="paste-foot">
-            <button type="submit" className="primary" disabled={posting || !text.trim()}>
-              {posting ? "Posting…" : "Post"}
+            <button type="submit" disabled={posting || !text.trim()}>
+              Post
             </button>
             {note && (
               <span className={note.kind === "error" ? "error" : "registered"} role="status">
