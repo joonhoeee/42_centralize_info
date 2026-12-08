@@ -1,6 +1,6 @@
 // Small pure helpers behind the page components, kept here so they can be tested without a browser.
 import { skillPercent } from "./profile";
-import { weekGroup } from "./time";
+import { dateTile, daysUntil, formatLength, formatTime, weekGroup } from "./time";
 import type { Floor, Me, Occupant, Profile, Seat, UpcomingItem } from "./types";
 
 export type UpcomingGroups = { this: UpcomingItem[]; next: UpcomingItem[]; later: UpcomingItem[] };
@@ -124,4 +124,12 @@ export function shortSkillName(name: string): string {
     out += " " + word;
   }
   return out;
+}
+
+/** What an agenda row says about one event or exam, besides its name. */
+export function agendaParts(item: UpcomingItem, now: Date): { weekday: string; day: string; month: string; when: string; length: string | null; people: string } {
+  const days = daysUntil(item.beginAt, now);
+  const inDays = days <= 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`;
+  const ms = new Date(item.endAt).getTime() - new Date(item.beginAt).getTime();
+  return { ...dateTile(item.beginAt), when: `${inDays}, ${formatTime(item.beginAt)}`, length: ms > 0 ? formatLength(ms) : null, people: peopleLine(item) };
 }

@@ -43,7 +43,7 @@ export function formatWhen(iso: string, now: Date): string {
 }
 
 /** "45 min", "3 h" or "1 h 15 min". */
-function formatLength(ms: number): string {
+export function formatLength(ms: number): string {
   const minutes = Math.round(ms / 60000);
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
@@ -80,4 +80,17 @@ export function formatDay(day: number): string {
   const d = new Date(day * DAY_MS);
   const two = (n: number) => String(n).padStart(2, "0");
   return `${two(d.getUTCDate())}/${two(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`;
+}
+
+const partsFmt = new Intl.DateTimeFormat("en-GB", { timeZone: KL, weekday: "short", day: "numeric", month: "long" });
+
+/** The pieces of a date tile, in KL time: "Thu", "10", "December". */
+export function dateTile(iso: string): { weekday: string; day: string; month: string } {
+  const parts = Object.fromEntries(partsFmt.formatToParts(new Date(iso)).map((p) => [p.type, p.value]));
+  return { weekday: parts.weekday, day: parts.day, month: parts.month };
+}
+
+/** The KL clock time of a moment: "14:30". */
+export function formatTime(iso: string): string {
+  return timeFmt.format(new Date(iso));
 }

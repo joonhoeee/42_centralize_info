@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { messageFor } from "@/lib/messages";
 import type { ApiError, Envelope, Profile } from "@/lib/types";
 import { skillRows } from "@/lib/view";
+import { PaceSection } from "./PaceCard";
 import { PersonSummary } from "./PersonSummary";
 import { ProjectsCard } from "./ProjectsCard";
 import { SkillsRadar } from "./SkillsRadar";
@@ -54,7 +55,7 @@ function Details({ p }: { p: Profile }) {
       {/* The same card as "me" on the dashboard, for this student. */}
       <section className="card">
         <div className="me">
-          <PersonSummary person={p} now={now} />
+          <PersonSummary person={p} />
         </div>
         <SkillsRadar skills={p.skills} />
         <div className="facts">
@@ -66,6 +67,7 @@ function Details({ p }: { p: Profile }) {
           </a>
         </div>
       </section>
+      <PaceSection login={p.login} core={p.core} groups={p.projectGroups} editable={false} now={now} />
 
       <section className="card">
         <h2>Skills</h2>

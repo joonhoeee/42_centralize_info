@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { formatWhen } from "@/lib/time";
 import type { ApiError, Envelope, Me, UpcomingItem } from "@/lib/types";
-import { groupUpcoming, isRegistered, openItem } from "@/lib/view";
+import { agendaParts, groupUpcoming, isRegistered, openItem } from "@/lib/view";
 import { CardStatus } from "./CardStatus";
 import { EventDetails } from "./EventDetails";
 
@@ -78,19 +78,34 @@ export function Upcoming({ env, error, me, now, onChanged }: Props) {
 
   const row = (item: UpcomingItem) => {
     const registered = isRegistered(item, me, overrides);
+    const parts = agendaParts(item, new Date(now));
     return (
       <li key={`${item.kind}-${item.id}`}>
-        <div className="event">
-          <span className="when">{formatWhen(item.beginAt, new Date(now))}</span>
-          <span className={`tag ${item.kind}`}>{item.kind === "exam" ? "Exam" : "Event"}</span>
-          <span className="what">
-            <button type="button" className="event-name" title="Show details" onClick={() => setOpenKey(`${item.kind}-${item.id}`)}>
-              {item.name}
-            </button>
-            {item.location ? <span className="muted"> · {item.location}</span> : null}
-          </span>
-          {registered && <span className="registered">✓ Registered</span>}
-          {action(item, registered)}
+        <div className={`agenda ${item.kind}`}>
+          <div className="agenda-date">
+            <span>{parts.weekday}</span>
+            <b>{parts.day}</b>
+            <span>{parts.month}</span>
+          </div>
+          <div className="agenda-body">
+            <div className="agenda-title">
+              <span className="agenda-kind">{item.kind === "exam" ? "Exam" : "Event"}</span>
+              <button type="button" className="event-name" title="Show details" onClick={() => setOpenKey(`${item.kind}-${item.id}`)}>
+                {item.name}
+              </button>
+            </div>
+            {item.projects.length > 0 && <div className="agenda-for">For: {item.projects.join(", ")}</div>}
+            <div className="agenda-meta">
+              {parts.length && <span>{parts.length}</span>}
+              <span>{parts.when}</span>
+              {item.location && <span>{item.location}</span>}
+              <span>{parts.people}</span>
+            </div>
+          </div>
+          <div className="agenda-side">
+            {registered && <span className="registered">✓ Registered</span>}
+            {action(item, registered)}
+          </div>
         </div>
         {rowError[item.id] ? <p className="error">{rowError[item.id]}</p> : null}
       </li>

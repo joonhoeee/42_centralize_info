@@ -12,7 +12,7 @@ export function MeCard({ env, error, now }: { env: Envelope<Me> | null; error: A
     <section className="card">
       {me && (
         <Link href={`/u/${me.login}`} className="me" title="Open my profile">
-          <PersonSummary person={me} now={now} />
+          <PersonSummary person={me} />
         </Link>
       )}
       {me && <SkillsRadar skills={me.skills} />}

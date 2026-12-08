@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import type { Me, UpcomingItem } from "@/lib/types";
+import { LogtimeCard } from "./LogtimeCard";
 import { MeCard } from "./MeCard";
+import { PaceSection } from "./PaceCard";
 import { ProjectsCard } from "./ProjectsCard";
 import { SearchBox } from "./SearchBox";
 import { Upcoming } from "./Upcoming";
@@ -19,6 +21,7 @@ export function Dashboard() {
   return (
     <div className="grid">
       <MeCard env={me.env} error={me.error} now={now} />
+      {me.env && <PaceSection login={me.env.data.login} core={me.env.data.core} groups={me.env.data.projectGroups} editable now={now} />}
       <Upcoming
         env={upcoming.env}
         error={upcoming.error}
@@ -26,6 +29,7 @@ export function Dashboard() {
         now={now}
         onChanged={() => Promise.all([me.reload(), upcoming.reload()])}
       />
+      <LogtimeCard now={now} />
       <div className="wide">
         <SearchBox />
       </div>

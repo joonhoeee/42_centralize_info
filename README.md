@@ -47,6 +47,20 @@ npm test           # unit tests, no network
 node --env-file=.env node_modules/vitest/vitest.mjs run --config vitest.live.config.ts   # 5-6 real calls to 42
 ```
 
+## Pace, milestone deadline and logtime
+
+42's API gives no pace and its black hole date is never updated, so the site does not show it. Instead:
+
+- **Pace card and milestone bar.** A student picks their pace once (saved in the database, `paces` table). The site then shows
+  the current milestone, its deadline, the days spent out of the days allowed, and a bar of all seven milestones up to the
+  common core's end date, in the manner of intra's own dashboard. The days come from an unofficial table
+  (`src/lib/pace.ts`), checked against one student's intra page; freezes and bonus days are not counted.
+- **Which milestone.** Worked out from passed projects where the list is known (milestones 0 and 1 so far, in
+  `REQUIRED` in `src/lib/pace.ts`); beyond that the student sets the milestone by hand in the same control.
+- **Logtime.** Four small month calendars shaded by time logged in at a cluster seat each day, from 42's seat sessions.
+- **Upcoming.** Each event or exam is a block with a date tile, what the exam covers, its length, when it starts,
+  where, and how many have registered.
+
 ## Leaderboard
 
 `/leaderboard` shows a daily board for Wordle, Krillion and Contexto. A student finishes a game, presses its
