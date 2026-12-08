@@ -55,3 +55,16 @@ test("registered mark, the passed-in actions and an error all appear", () => {
 test("it can be closed with a labelled button", () => {
   expect(html({})).toContain('aria-label="Close"');
 });
+
+import { Upcoming } from "@/components/Upcoming";
+
+test("in the list, an item's name is a plain button and the pop-up starts closed", () => {
+  const me = { registeredEventIds: [], registeredExamIds: [] } as unknown as Parameters<typeof Upcoming>[0]["me"];
+  const out = renderToStaticMarkup(
+    createElement(Upcoming, { env: { data: [event, exam], fetchedAt: 0, stale: false }, error: null, me, now: Date.parse("2026-12-08T02:00:00.000Z"), onChanged: async () => {} }),
+  );
+  expect(out).toContain('<button type="button" class="event-name" title="Show details">2026 Wrapped Townhall</button>');
+  expect(out).toContain('<button type="button" class="event-name" title="Show details">Cadet Ranking Exam</button>');
+  expect(out.match(/>Register</g)).toHaveLength(2);
+  expect(out).not.toContain("<dialog");
+});

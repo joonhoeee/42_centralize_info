@@ -19,6 +19,8 @@ type Props = {
 /** A pop-up over the page with everything 42 says about one upcoming event or exam. */
 export function EventDetails({ item, registered, error, actions, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
+  // Where the mouse button went down, so dragging to select text and letting go outside the box does not close it.
+  const pressedOutside = useRef(false);
   const key = item ? `${item.kind}-${item.id}` : null;
 
   // The browser's own dialog gives the dimmed page behind, Esc to close and keyboard focus kept inside.
@@ -36,9 +38,12 @@ export function EventDetails({ item, registered, error, actions, onClose }: Prop
       className="details"
       aria-labelledby="details-name"
       onClose={onClose}
-      // The dialog element itself is only hit by a click on the dimmed page around the box.
+      // The dialog element itself is only hit on the dimmed page around the box.
+      onMouseDown={(e) => {
+        pressedOutside.current = e.target === e.currentTarget;
+      }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) e.currentTarget.close();
+        if (pressedOutside.current && e.target === e.currentTarget) e.currentTarget.close();
       }}
     >
       <div className="details-box">

@@ -3,7 +3,7 @@
 One page for the things a 42 Kuala Lumpur student checks on intra:
 
 - **Me**: name, level, blackhole countdown, projects in progress, evaluation points, wallet.
-- **Upcoming**: intra events and exams for the KL campus, with Register / Unregister for events and Register for exams (42 only lets an exam registration be undone on intra).
+- **Upcoming**: intra events and exams for the KL campus, with Register / Unregister for events and Register for exams (42 only lets an exam registration be undone on intra). Click a name for its full details in a pop-up.
 - **Find a student**: type a login or a name; matching 42KL students appear as you type. A profile shows the same card as yours, a radar of every skill in the cursus, skill bars, and passed / failed projects per cursus.
 - **Cluster map** (its own page, from the "Open cluster map" button): who is logged in on each of the four floors, refreshed every 30 seconds. It only asks 42 while the map page is open.
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { formatWhen } from "@/lib/time";
 import type { ApiError, Envelope, Me, UpcomingItem } from "@/lib/types";
 import { groupUpcoming, isRegistered, openItem } from "@/lib/view";
@@ -26,6 +26,10 @@ export function Upcoming({ env, error, me, now, onChanged }: Props) {
   const groups = groupUpcoming(env?.data ?? [], new Date(now));
   // Looked up again on every refresh, so the pop-up shows fresh data and closes if the item is gone.
   const opened = openItem(env?.data ?? [], openKey);
+  // Forget an item that has left the list, so its pop-up does not come back by itself if the item returns.
+  useEffect(() => {
+    if (openKey !== null && opened === null) setOpenKey(null);
+  }, [openKey, opened]);
 
   async function toggle(item: UpcomingItem, registered: boolean) {
     if (busy !== null) return; // ignore double clicks
