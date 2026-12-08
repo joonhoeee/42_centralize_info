@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { QUICK_LINKS, type QuickLink } from "@/lib/links";
 
 // Opens in a new tab; "noopener noreferrer" stops the opened site from reaching back into this page.
@@ -22,6 +23,11 @@ export function QuickLinks() {
       {inGroup("games").map((l) => (
         <LinkButton key={l.href} link={l} />
       ))}
+      {/* Part of this site, so it opens here and not in a new tab. */}
+      <Link href="/leaderboard">
+        <span>Leaderboard</span>
+        <span aria-hidden="true">→</span>
+      </Link>
     </nav>
   );
 }

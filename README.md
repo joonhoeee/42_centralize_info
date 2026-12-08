@@ -47,6 +47,18 @@ npm test           # unit tests, no network
 node --env-file=.env node_modules/vitest/vitest.mjs run --config vitest.live.config.ts   # 5-6 real calls to 42
 ```
 
+## Leaderboard
+
+`/leaderboard` shows a daily board for Wordle, Krillion and Contexto. A student finishes a game, presses its
+Share button and pastes the copied text; the site reads the score from it (`src/lib/games/parse.ts`) and posts
+it under their intra login. One score per student per game per puzzle, and only for today's puzzle.
+
+- Scores are kept in a Postgres table at Neon (`src/lib/games/store.ts`), created on first use. It needs
+  `DATABASE_URL`; without it the page says the leaderboard is unavailable and the rest of the site works.
+- Pasted text can be edited before pasting. The site checks its shape, not that the score is real.
+- Wordle's puzzle number follows the calendar. Krillion's and Contexto's are counted on from the earliest
+  post on record, so the first post for each of those games must be a genuine one from that day.
+
 ## Deploying to Vercel
 
 The site is deployed from this folder with the Vercel CLI (`npm install --global vercel`, then `vercel login`).

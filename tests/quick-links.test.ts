@@ -12,10 +12,16 @@ test("the list: intra first, then the three games, with the agreed addresses", (
   ]);
 });
 
-test("every link opens in a new tab and cannot reach back into the dashboard", () => {
+test("every outside link opens in a new tab and cannot reach back into the dashboard", () => {
   const out = renderToStaticMarkup(createElement(QuickLinks));
   for (const l of QUICK_LINKS) expect(out).toContain(`<a href="${l.href}" target="_blank" rel="noopener noreferrer"`);
-  expect(out.match(/<a /g)).toHaveLength(QUICK_LINKS.length);
+  expect(out.match(/<a /g)).toHaveLength(QUICK_LINKS.length + 1);
+});
+
+test("the leaderboard is part of this site: last, under the games, and opens in the same tab", () => {
+  const out = renderToStaticMarkup(createElement(QuickLinks));
+  expect(out).toMatch(/<a href="\/leaderboard"><span>Leaderboard<\/span>/);
+  expect(out.indexOf("Contexto")).toBeLessThan(out.indexOf("Leaderboard"));
 });
 
 test("a labelled nav, with the Games heading between Intra and Wordle", () => {

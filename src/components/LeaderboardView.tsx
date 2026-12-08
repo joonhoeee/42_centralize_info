@@ -1,0 +1,149 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import type { Board } from "@/app/api/leaderboard/route";
+import { GAMES, MAX_TEXT, type Game } from "@/lib/games/parse";
+
+/** One game's board for one puzzle: rank, who, score. */
+export function BoardTable({ board }: { board: Board }) {
+  if (board.puzzle === null) return <p className="muted">Nobody has posted a score for this game yet.</p>;
+  if (!board.entries.length) {
+    return <p className="muted">{board.puzzle === board.today ? "Nobody has posted today yet." : "Nobody posted for this puzzle."}</p>;
+  }
+  return (
+    <ol className="board">
+      {board.entries.map((e) => (
+        <li key={e.login} className={e.mine ? "board-mine" : undefined}>
+          <span className="board-rank">{e.rank}</span>
+          <Link href={`/u/${e.login}`}>{e.login}</Link>
+          {e.hard && <span className="tag">hard</span>}
+          <span className="board-score">{e.label}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Earlier / later puzzle buttons. "Later" stops at today's puzzle. */
+function Pager({ board, go }: { board: Board; go: (puzzle: number | null) => void }) {
+  if (board.puzzle === null) return null;
+  const puzzle = board.puzzle;
+  const atLatest = board.today !== null && puzzle >= board.today;
+  return (
+    <p className="board-pager">
+      <button type="button" onClick={() => go(puzzle - 1)} disabled={puzzle <= 1}>
+        ‹ Earlier
+      </button>
+      <span>
+        Puzzle #{puzzle}
+        {puzzle === board.today ? " (today)" : ""}
+      </span>
+      <button type="button" onClick={() => go(puzzle + 1 === board.today ? null : puzzle + 1)} disabled={atLatest}>
+        Later ›
+      </button>
+    </p>
+  );
+}
+
+type Note = { kind: "ok" | "error"; text: string };
+
+/** The leaderboard page: paste a game's share text, see everyone's score for that day's puzzle. */
+export function LeaderboardView() {
+  const [game, setGame] = useState<Game>("wordle");
+  const [puzzle, setPuzzle] = useState<number | null>(null); // null = today's
+  const [board, setBoard] = useState<Board | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [text, setText] = useState("");
+  const [posting, setPosting] = useState(false);
+  const [note, setNote] = useState<Note | null>(null);
+
+  const load = useCallback(async (which: Game, number: number | null) => {
+    try {
+      const res = await fetch(`/api/leaderboard?game=${which}${number ? `&puzzle=${number}` : ""}`, { cache: "no-store" });
+      const body = await res.json();
+      if (res.status === 401) return window.location.assign("/signin");
+      if (!res.ok) throw new Error(body?.error?.message);
+      setBoard(body as Board);
+      setLoadError(null);
+    } catch (err) {
+      setBoard(null);
+      setLoadError((err instanceof Error && err.message) || "Can't reach the server. Check your connection.");
+    }
+  }, []);
+
+  useEffect(() => {
+    load(game, puzzle);
+  }, [game, puzzle, load]);
+
+  const show = (which: Game, number: number | null) => {
+    setBoard(null);
+    setGame(which);
+    setPuzzle(number);
+  };
+
+  async function post(event: React.FormEvent) {
+    event.preventDefault();
+    setPosting(true);
+    setNote(null);
+    try {
+      const res = await fetch("/api/leaderboard", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
+      const body = await res.json();
+      if (res.status === 401) return window.location.assign("/signin");
+      if (!res.ok) return setNote({ kind: "error", text: body?.error?.message ?? "That could not be posted." });
+      const posted = body as { game: Game; puzzle: number };
+      const label = GAMES.find((g) => g.id === posted.game)?.label ?? posted.game;
+      setNote({ kind: "ok", text: `Posted your ${label} #${posted.puzzle} score.` });
+      setText("");
+      if (posted.game === game && puzzle === null) load(game, null);
+      else show(posted.game, null);
+    } catch {
+      setNote({ kind: "error", text: "Can't reach the server. Check your connection." });
+    } finally {
+      setPosting(false);
+    }
+  }
+
+  return (
+    <main className="stack leaderboard-page">
+      <Link href="/">← Back</Link>
+      <section className="card">
+        <h2>Post your score</h2>
+        <form className="paste" onSubmit={post}>
+          <label htmlFor="share-text">Finish today&apos;s Wordle, Krillion or Contexto, press the game&apos;s Share button, and paste what it copies here.</label>
+          <textarea id="share-text" rows={4} maxLength={MAX_TEXT} value={text} onChange={(e) => setText(e.target.value)} placeholder="Wordle 1,234 3/6" />
+          <div className="paste-foot">
+            <button type="submit" className="primary" disabled={posting || !text.trim()}>
+              {posting ? "Posting…" : "Post"}
+            </button>
+            {note && (
+              <span className={note.kind === "error" ? "error" : "registered"} role="status">
+                {note.text}
+              </span>
+            )}
+          </div>
+        </form>
+      </section>
+      <section className="card">
+        <div className="map-head">
+          <h2>Leaderboard</h2>
+          <div className="tabs" role="tablist">
+            {GAMES.map((g) => (
+              <button key={g.id} type="button" role="tab" aria-selected={g.id === game} className={g.id === game ? "tab on" : "tab"} onClick={() => show(g.id, null)}>
+                {g.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        {loadError && <p className="error">{loadError}</p>}
+        {!board && !loadError && <p className="muted">Loading…</p>}
+        {board && (
+          <>
+            <Pager board={board} go={(n) => show(game, n)} />
+            <BoardTable board={board} />
+          </>
+        )}
+      </section>
+    </main>
+  );
+}
