@@ -19,9 +19,14 @@ test("toOccupants keeps host, login, small photo and start time; missing photo â
 
 test("toUpcoming merges events and exams, soonest first, tagging kind", () => {
   expect(toUpcoming(events, exams)).toEqual([
-    { kind: "exam", id: 32944, name: "Cadet Ranking Exam", location: "181-GF", beginAt: "2026-12-08T06:30:00.000Z", endAt: "2026-12-08T09:30:00.000Z", subscribers: 0, maxPeople: null },
-    { kind: "event", id: 46174, name: "Wrapped Townhall", location: "42KL Lobby", beginAt: "2026-12-11T09:45:00.000Z", endAt: "2026-12-11T11:00:00.000Z", subscribers: 64, maxPeople: null },
+    { kind: "exam", id: 32944, name: "Cadet Ranking Exam", location: "181-GF", beginAt: "2026-12-08T06:30:00.000Z", endAt: "2026-12-08T09:30:00.000Z", subscribers: 0, maxPeople: null, description: null, eventKind: null, projects: ["Exam Rank 02", "Exam Rank 03"] },
+    { kind: "event", id: 46174, name: "Wrapped Townhall", location: "42KL Lobby", beginAt: "2026-12-11T09:45:00.000Z", endAt: "2026-12-11T11:00:00.000Z", subscribers: 64, maxPeople: null, description: "Join us as we host our last townhall of the year! \n\nDon't miss out!", eventKind: "conference", projects: [] },
   ]);
+});
+
+test("toUpcoming: missing or blank details become null and an empty list", () => {
+  const [e] = toUpcoming([{ id: 1, name: "x", begin_at: "2026-12-11T09:45:00.000Z", end_at: "2026-12-11T11:00:00.000Z", description: "  \r\n ", kind: "" }], []);
+  expect([e.description, e.eventKind, e.projects]).toEqual([null, null, []]);
 });
 
 test("toMe on a full user", () => {

@@ -29,6 +29,25 @@ export function isRegistered(
   return ids?.includes(item.id) ?? false;
 }
 
+/** "69 registered · no limit" or "12 of 30 places taken". 42 sends no limit as null (or 0). */
+export function peopleLine(item: Pick<UpcomingItem, "subscribers" | "maxPeople">): string {
+  if (!item.maxPeople) return `${item.subscribers} registered · no limit`;
+  return `${item.subscribers} of ${item.maxPeople} places taken`;
+}
+
+/** The event's type in readable form ("meet_up" → "Meet up"), or null when it only says "event". */
+export function kindLabel(eventKind: string | null): string | null {
+  if (!eventKind || eventKind === "event") return null;
+  const words = eventKind.replace(/_/g, " ");
+  return words[0].toUpperCase() + words.slice(1);
+}
+
+/** The item whose details are open (key is "event-123" or "exam-45"), or null once it has left the list. */
+export function openItem(items: UpcomingItem[], key: string | null): UpcomingItem | null {
+  if (key === null) return null;
+  return items.find((i) => `${i.kind}-${i.id}` === key) ?? null;
+}
+
 /** Every seat on a floor, each with whoever is logged in there. */
 export function seatsWithOccupants(floor: Floor, occ: Occupant[]): { seat: Seat; occupants: Occupant[] }[] {
   const byHost = new Map<string, Occupant[]>();

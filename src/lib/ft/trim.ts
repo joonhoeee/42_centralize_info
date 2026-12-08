@@ -35,6 +35,9 @@ type RawEvent = {
   end_at: string;
   nbr_subscribers?: number | null;
   max_people?: number | null;
+  description?: string | null;
+  kind?: string | null;
+  projects?: { name: string }[] | null;
 };
 
 /**
@@ -71,6 +74,10 @@ export function toUpcoming(events: unknown[], exams: unknown[]): UpcomingItem[] 
     endAt: e.end_at,
     subscribers: e.nbr_subscribers ?? 0,
     maxPeople: e.max_people ?? null,
+    // 42 sends a description and a kind with events, and a list of projects with exams.
+    description: kind === "event" ? e.description?.replace(/\r\n/g, "\n").trim() || null : null,
+    eventKind: kind === "event" ? e.kind?.trim() || null : null,
+    projects: kind === "exam" ? [...new Set((e.projects ?? []).map((p) => p.name))] : [],
   });
   return [...(events as RawEvent[]).map(item("event")), ...(exams as RawEvent[]).map(item("exam"))].sort((a, b) =>
     a.beginAt.localeCompare(b.beginAt),

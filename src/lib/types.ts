@@ -19,6 +19,12 @@ export type UpcomingItem = {
   endAt: string;
   subscribers: number;
   maxPeople: number | null;
+  /** Events only: 42's own text about the event, as plain text. */
+  description: string | null;
+  /** Events only: 42's "kind", such as "conference" or "workshop". */
+  eventKind: string | null;
+  /** Exams only: the names of the projects the exam covers. */
+  projects: string[];
 };
 export type Me = {
   id: number;

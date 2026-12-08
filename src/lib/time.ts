@@ -42,6 +42,30 @@ export function formatWhen(iso: string, now: Date): string {
   return `${dayFmt.format(d).replace(",", "")} ${time}`;
 }
 
+/** "45 min", "3 h" or "1 h 15 min". */
+function formatLength(ms: number): string {
+  const minutes = Math.round(ms / 60000);
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (hours === 0) return `${rest} min`;
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
+}
+
+/**
+ * When something starts and ends, in KL time: "Fri 11 Dec, 17:45 – 19:00 (1 h 15 min)",
+ * or with both days when it runs past midnight. If the end is not after the start
+ * (bad data from 42) only the start is shown.
+ */
+export function formatRange(beginIso: string, endIso: string): string {
+  const begin = new Date(beginIso);
+  const end = new Date(endIso);
+  const day = (d: Date) => dayFmt.format(d).replace(",", "");
+  if (!(end.getTime() > begin.getTime())) return `${day(begin)}, ${timeFmt.format(begin)}`;
+  const length = formatLength(end.getTime() - begin.getTime());
+  if (klDay(begin) === klDay(end)) return `${day(begin)}, ${timeFmt.format(begin)} – ${timeFmt.format(end)} (${length})`;
+  return `${day(begin)} ${timeFmt.format(begin)} – ${day(end)} ${timeFmt.format(end)} (${length})`;
+}
+
 /** "20 Apr 2027", in KL time. */
 export function formatDate(iso: string): string {
   return dateFmt.format(new Date(iso));

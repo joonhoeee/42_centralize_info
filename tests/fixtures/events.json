@@ -2,7 +2,8 @@
  {
   "id": 46174,
   "name": "Wrapped Townhall",
-  "kind": "event",
+  "kind": "conference",
+  "description": "Join us as we host our last townhall of the year! \r\n\r\nDon't miss out!",
   "location": "42KL Lobby",
   "begin_at": "2026-12-11T09:45:00.000Z",
   "end_at": "2026-12-11T11:00:00.000Z",

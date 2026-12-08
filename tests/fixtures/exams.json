@@ -6,6 +6,7 @@
   "begin_at": "2026-12-08T06:30:00.000Z",
   "end_at": "2026-12-08T09:30:00.000Z",
   "nbr_subscribers": 0,
-  "max_people": null
+  "max_people": null,
+  "projects": [{ "id": 1320, "name": "Exam Rank 02" }, { "id": 1321, "name": "Exam Rank 03" }, { "id": 1320, "name": "Exam Rank 02" }]
  }
 ]
