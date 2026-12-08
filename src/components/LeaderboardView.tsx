@@ -3,12 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { Board } from "@/app/api/leaderboard/route";
+import { BOARDS, type BoardGame } from "@/lib/games/boards";
 import { readClipboard } from "@/lib/games/clipboard";
 import { GAMES, MAX_TEXT, type Game } from "@/lib/games/parse";
-
-/** The leaderboard's tabs: the three pasted games, then the dashboard's own game, which is ranked by the week. */
-export const BOARDS: { id: Board["game"]; label: string }[] = [...GAMES, { id: "stack", label: "42 Stack" }];
-type BoardGame = Board["game"];
 
 /** One game's board for one puzzle (or one week of 42 Stack): rank, who, score. */
 export function BoardTable({ board }: { board: Board }) {

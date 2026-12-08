@@ -1,10 +1,10 @@
 import { redirect } from "next/navigation";
-import { BOARDS, LeaderboardView } from "@/components/LeaderboardView";
+import { LeaderboardView } from "@/components/LeaderboardView";
+import { boardFromQuery } from "@/lib/games/boards";
 import { requireSession } from "@/lib/session";
 
 /** /leaderboard, or /leaderboard?game=stack to open on one game's tab. */
 export default async function LeaderboardPage({ searchParams }: { searchParams: Promise<{ game?: string }> }) {
   if (!(await requireSession())) redirect("/signin");
-  const asked = (await searchParams).game;
-  return <LeaderboardView initial={BOARDS.find((b) => b.id === asked)?.id} />;
+  return <LeaderboardView initial={boardFromQuery((await searchParams).game)} />;
 }
