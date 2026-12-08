@@ -1,7 +1,7 @@
 import raw from "@/data/cluster-layout.json";
 import type { Floor, FloorId, Occupant } from "./types";
 
-/** The four floors of 42KL, copied from intra's own cluster map. */
+/** The four floors of 42KL: machine names from intra, seat positions and drawings from locatepeer.vercel.app (see scripts/layout-from-locatepeer.mjs). */
 export const FLOORS = raw.floors as unknown as Floor[];
 
 const hostToFloor = new Map<string, FloorId>();

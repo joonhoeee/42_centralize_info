@@ -39,6 +39,7 @@ test("initials are drawn even when there is a photo, so a photo that fails to lo
   const out = html([occ("u82z05s02", "alice", "https://cdn.intra.42.fr/users/x/alice.jpg")]);
   expect(out).toContain('href="https://cdn.intra.42.fr/users/x/alice.jpg"');
   expect(out).toMatch(/class="seat-initials"[^>]*>al</);
+  expect(out).toContain('clip-path="url(#seat-clip-GF)"');
 });
 
 test("only my own seat is ringed", () => {

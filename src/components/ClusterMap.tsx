@@ -34,7 +34,7 @@ function SeatShape({ floor, seat, occupants, mine }: { floor: Floor; seat: Seat;
         <title>{occupants.map((o) => o.login).join(", ") + ` · ${seat.host}`}</title>
         <rect {...box} className="seat taken" style={{ fill: `hsl(${tileHue(first.login)} 45% 42%)` }} />
         {/* The initials sit under the photo, so a photo that fails to load still shows who it is. */}
-        <text x={cx} y={cy + 2} className="seat-initials">
+        <text className="seat-initials" x={cx} y={cy} dominantBaseline="central">
           {first.login.slice(0, 2)}
         </text>
         {first.photo && (
@@ -66,7 +66,7 @@ export function ClusterMap({ env, error, me, now }: Props) {
             <section key={floor.id} className="floor-card">
               <h2 className="floor-name">
                 {floor.name}{" "}
-                <span className="floor-counts muted" title={`Total ${total} seats; ${total - free} occupied; ${free} available`}>
+                <span className="floor-counts muted" title={`Total ${total} seats; ${total - free} occupied; ${free} available`} aria-label={`Total ${total} seats; ${total - free} occupied; ${free} available`}>
                   {`🙂 ${people} 🪑 ${free}`}
                 </span>
               </h2>

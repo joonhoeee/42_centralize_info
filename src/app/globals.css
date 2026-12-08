@@ -8,7 +8,6 @@
   --danger: #c62828;
   --ok: #1b7f3b;
   --seat: #e5e7eb;
-  --seat-line: #9aa1ab;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -21,7 +20,6 @@
     --danger: #ff7b72;
     --ok: #5ad17f;
     --seat: #2a3038;
-    --seat-line: #59616d;
   }
 }
 
@@ -81,22 +79,22 @@ button.link { border: 0; padding: 0; text-decoration: underline; }
 .search input { flex: 1 1 180px; min-width: 0; font: inherit; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: inherit; }
 
 /* Cluster map */
-.map-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.map-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
 .tabs { display: flex; gap: 4px; }
 .tab { border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 4px 8px; white-space: nowrap; }
 .tab.on { border-bottom-color: var(--accent); font-weight: 600; }
 .floor { width: 100%; height: auto; display: block; overflow: visible; }
 .floors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-@media (max-width: 900px) { .floors { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1200px) { .floors { grid-template-columns: minmax(0, 1fr); } }
 .map-page { max-width: 1500px; }
 .floor-card { min-width: 0; }
-.floor-name { margin: 0 0 4px; font-size: 16px; font-weight: 700; color: inherit; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.floor-name { margin: 0 0 4px; text-transform: none; letter-spacing: normal; font-size: 16px; font-weight: 700; color: inherit; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
 .floor-counts { font-size: 13px; font-weight: 400; }
 .credit { margin: 8px 0 0; font-size: 12px; }
 /* Drawings and empty seats stay light in both themes, so no theme variable here. */
 .seat { fill: silver; fill-opacity: 0.9; stroke: none; }
 .seat.taken { fill-opacity: 1; }
-.seat-initials { fill: #fff; font-size: 13px; font-weight: 600; text-anchor: middle; text-transform: uppercase; }
+.seat-initials { fill: #fff; font-size: 19px; font-weight: 600; text-anchor: middle; text-transform: uppercase; }
 .seat-mine { fill: none; stroke: var(--accent); stroke-width: 4; }
 
 /* Profile view */

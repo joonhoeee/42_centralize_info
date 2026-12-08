@@ -60,7 +60,8 @@ browser ──▶ our pages and /api routes (Next.js) ──▶ 42 API
 
 - The app secret and personal tokens never reach the browser. Reading uses the app's own token;
   your personal token is used only when you press Register or Unregister.
-- The seat map is `src/data/cluster-layout.json`: 149 seats copied from intra's cluster map.
+- The seat map is `src/data/cluster-layout.json`: 149 seats. The machine names come from intra; the seat positions
+  and floor drawings come from locatepeer.vercel.app. Regenerate it with `scripts/layout-from-locatepeer.mjs`.
 - All times are shown in Kuala Lumpur time; weeks run Monday to Sunday.
 
 ## Swifty Companion requirements
