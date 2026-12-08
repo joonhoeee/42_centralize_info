@@ -53,6 +53,7 @@ test("a posted score goes on today's board under the session's login, whatever t
     game: "wordle",
     puzzle: 1000,
     today: 1000,
+    title: "Puzzle #1000",
     entries: [{ rank: 1, login: "alice", label: "3/6", hard: false, mine: true }],
   });
 });
@@ -94,7 +95,7 @@ test("posting twice: the second is refused and the first stands", async () => {
 });
 
 test("Krillion has no known calendar: the first post sets it, and later posts are held to it", async () => {
-  expect(await (await get("game=krillion")).json()).toEqual({ game: "krillion", puzzle: null, today: null, entries: [] });
+  expect(await (await get("game=krillion")).json()).toEqual({ game: "krillion", puzzle: null, today: null, title: null, entries: [] });
   expect((await post({ text: "Krillion #57 🦐 8421  🟦" })).status).toBe(201);
   session.value = { userId: 102, login: "bob" };
   expect((await post({ text: "Krillion #12 🦐 9999  🟦" })).status).toBe(400);

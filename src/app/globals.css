@@ -188,3 +188,30 @@ ul.matches { max-height: 340px; overflow-y: auto; scroll-margin: 12px; }
 .board-score { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .board-mine { background: color-mix(in srgb, var(--accent) 12%, transparent); font-weight: 600; }
 .board-pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 8px; }
+.board-note { margin: 10px 0 0; font-size: 13px; }
+
+/* 42 Stack */
+.stack-page { max-width: 560px; }
+.stack-game { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.well-wrap { position: relative; }
+.well, .next { display: grid; gap: 1px; }
+.well { background: var(--line); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.sq { aspect-ratio: 1; background: var(--bg); }
+.next { width: fit-content; grid-auto-rows: 18px; }
+.next .sq { width: 18px; background: transparent; }
+.next-box { min-height: 44px; margin-bottom: 10px; }
+.sq1 { background: #e4572e; } .sq2 { background: #f3a712; } .sq3 { background: #a8c256; } .sq4 { background: #00a59b; } .sq5 { background: #29a0e0; }
+.sq6 { background: #5c6bc0; } .sq7 { background: #9b5de5; } .sq8 { background: #e056a0; } .sq9 { background: #8d6e63; } .sq10 { background: #607d8b; }
+.next .sq1 { background: #e4572e; } .next .sq2 { background: #f3a712; } .next .sq3 { background: #a8c256; } .next .sq4 { background: #00a59b; } .next .sq5 { background: #29a0e0; }
+.next .sq6 { background: #5c6bc0; } .next .sq7 { background: #9b5de5; } .next .sq8 { background: #e056a0; } .next .sq9 { background: #8d6e63; } .next .sq10 { background: #607d8b; }
+.well-cover { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: color-mix(in srgb, var(--card) 85%, transparent); border-radius: 6px; text-align: center; }
+.well-cover p { margin: 0; }
+.well-word { font-size: 18px; font-weight: 600; }
+.stack-side h2 { margin: 0 0 6px; }
+.stack-stats { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0 0 12px; }
+.stack-stats dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stack-keys { font-size: 12px; }
+.stack-pad { grid-column: 1 / -1; display: flex; gap: 8px; justify-content: center; }
+.stack-pad button { font-size: 20px; min-width: 52px; min-height: 48px; touch-action: manipulation; }
+@media (hover: hover) and (pointer: fine) { .stack-pad { display: none; } }
+@media (max-width: 480px) { .stack-game { grid-template-columns: minmax(0, 1fr) 120px; } .stack-keys { display: none; } }

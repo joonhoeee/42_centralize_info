@@ -59,6 +59,17 @@ it under their intra login. One score per student per game per puzzle, and only 
 - Wordle's puzzle number follows the calendar. Krillion's and Contexto's are counted on from the earliest
   post on record, so the first post for each of those games must be a genuine one from that day.
 
+## 42 Stack
+
+`/stack` is the dashboard's own falling-blocks game: ten shapes of 3, 4 and 5 squares, a 10 × 20 well, full rows
+clear, and it speeds up every ten rows. The rules are plain functions in `src/lib/stack/engine.ts`.
+
+- When a game ends the page sends the result and the server records it under the player's intra login
+  (`/api/stack/score`). The best score of the week counts and shows on the leaderboard's "42 Stack" tab.
+- A week runs from Monday 08:00 Malaysian time. Earlier weeks stay in the table and can be paged back to.
+- The game runs in the browser, so the server cannot prove a score is honest; it refuses numbers the rules
+  cannot produce (`src/lib/stack/rules.ts`).
+
 ## Deploying to Vercel
 
 The site is deployed from this folder with the Vercel CLI (`npm install --global vercel`, then `vercel login`).

@@ -23,7 +23,11 @@ export function QuickLinks() {
       {inGroup("games").map((l) => (
         <LinkButton key={l.href} link={l} />
       ))}
-      {/* Part of this site, so it opens here and not in a new tab. */}
+      {/* Part of this site, so they open here and not in a new tab. */}
+      <Link href="/stack">
+        <span>42 Stack</span>
+        <span aria-hidden="true">→</span>
+      </Link>
       <Link href="/leaderboard">
         <span>Leaderboard</span>
         <span aria-hidden="true">→</span>

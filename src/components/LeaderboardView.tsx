@@ -6,11 +6,17 @@ import type { Board } from "@/app/api/leaderboard/route";
 import { readClipboard } from "@/lib/games/clipboard";
 import { GAMES, MAX_TEXT, type Game } from "@/lib/games/parse";
 
-/** One game's board for one puzzle: rank, who, score. */
+/** The leaderboard's tabs: the three pasted games, then the dashboard's own game, which is ranked by the week. */
+export const BOARDS: { id: Board["game"]; label: string }[] = [...GAMES, { id: "stack", label: "42 Stack" }];
+type BoardGame = Board["game"];
+
+/** One game's board for one puzzle (or one week of 42 Stack): rank, who, score. */
 export function BoardTable({ board }: { board: Board }) {
   if (board.puzzle === null) return <p className="muted">Nobody has posted a score for this game yet.</p>;
   if (!board.entries.length) {
-    return <p className="muted">{board.puzzle === board.today ? "Nobody has posted today yet." : "Nobody posted for this puzzle."}</p>;
+    const current = board.puzzle === board.today;
+    if (board.game === "stack") return <p className="muted">{current ? "Nobody has played this week yet." : "Nobody played that week."}</p>;
+    return <p className="muted">{current ? "Nobody has posted today yet." : "Nobody posted for this puzzle."}</p>;
   }
   return (
     <ol className="board">
@@ -37,8 +43,8 @@ function Pager({ board, go }: { board: Board; go: (puzzle: number | null) => voi
         ‹ Earlier
       </button>
       <span>
-        Puzzle #{puzzle}
-        {puzzle === board.today ? " (today)" : ""}
+        {board.title}
+        {puzzle === board.today ? (board.game === "stack" ? " (this week)" : " (today)") : ""}
       </span>
       <button type="button" onClick={() => go(puzzle + 1 === board.today ? null : puzzle + 1)} disabled={atLatest}>
         Later ›
@@ -50,8 +56,8 @@ function Pager({ board, go }: { board: Board; go: (puzzle: number | null) => voi
 type Note = { kind: "ok" | "error"; text: string };
 
 /** The leaderboard page: paste a game's share text, see everyone's score for that day's puzzle. */
-export function LeaderboardView() {
-  const [game, setGame] = useState<Game>("wordle");
+export function LeaderboardView({ initial = "wordle" }: { initial?: BoardGame }) {
+  const [game, setGame] = useState<BoardGame>(initial);
   const [puzzle, setPuzzle] = useState<number | null>(null); // null = today's
   const [board, setBoard] = useState<Board | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -59,7 +65,7 @@ export function LeaderboardView() {
   const [posting, setPosting] = useState(false);
   const [note, setNote] = useState<Note | null>(null);
 
-  const load = useCallback(async (which: Game, number: number | null) => {
+  const load = useCallback(async (which: BoardGame, number: number | null) => {
     try {
       const res = await fetch(`/api/leaderboard?game=${which}${number ? `&puzzle=${number}` : ""}`, { cache: "no-store" });
       const body = await res.json();
@@ -77,7 +83,7 @@ export function LeaderboardView() {
     load(game, puzzle);
   }, [game, puzzle, load]);
 
-  const show = (which: Game, number: number | null) => {
+  const show = (which: BoardGame, number: number | null) => {
     setBoard(null);
     setGame(which);
     setPuzzle(number);
@@ -150,7 +156,7 @@ export function LeaderboardView() {
         <div className="map-head">
           <h2>Leaderboard</h2>
           <div className="tabs" role="tablist">
-            {GAMES.map((g) => (
+            {BOARDS.map((g) => (
               <button key={g.id} type="button" role="tab" aria-selected={g.id === game} className={g.id === game ? "tab on" : "tab"} onClick={() => show(g.id, null)}>
                 {g.label}
               </button>
@@ -163,6 +169,11 @@ export function LeaderboardView() {
           <>
             <Pager board={board} go={(n) => show(game, n)} />
             <BoardTable board={board} />
+            {board.game === "stack" && (
+              <p className="board-note">
+                <Link href="/stack">Play 42 Stack →</Link> <span className="muted">Best score of the week counts. A new week starts Monday 08:00.</span>
+              </p>
+            )}
           </>
         )}
       </section>
