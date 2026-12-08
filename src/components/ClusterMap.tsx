@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { FLOORS, countByFloor, unmapped } from "@/lib/layout";
-import type { ApiError, Envelope, FloorId, Occupant, Seat } from "@/lib/types";
-import { defaultFloor, seatsWithOccupants, tileHue } from "@/lib/view";
+import type { ApiError, Envelope, Floor, Occupant, Seat } from "@/lib/types";
+import { freeSeats, seatsWithOccupants, tileHue } from "@/lib/view";
 import { CardStatus } from "./CardStatus";
 
 type Props = {
@@ -14,12 +13,13 @@ type Props = {
   now: number;
 };
 
-const SEAT_W = 16;
-const SEAT_H = 20;
-
-function SeatShape({ seat, occupants, mine }: { seat: Seat; occupants: Occupant[]; mine: boolean }) {
-  const transform = seat.rotate ? `rotate(${seat.rotate.join(" ")})` : undefined;
-  const box = { x: seat.x, y: seat.y, width: SEAT_W, height: SEAT_H };
+function SeatShape({ floor, seat, occupants, mine }: { floor: Floor; seat: Seat; occupants: Occupant[]; mine: boolean }) {
+  const { w, h } = floor.seat;
+  // A tilted seat turns around its own centre.
+  const cx = seat.x + w / 2;
+  const cy = seat.y + h / 2;
+  const transform = seat.rotate ? `rotate(${seat.rotate} ${cx} ${cy})` : undefined;
+  const box = { x: seat.x, y: seat.y, width: w, height: h, rx: w * 0.22 };
   const first = occupants[0];
   if (!first) {
     return (
@@ -33,12 +33,12 @@ function SeatShape({ seat, occupants, mine }: { seat: Seat; occupants: Occupant[
       <a href={`/u/${first.login}`}>
         <title>{occupants.map((o) => o.login).join(", ") + ` · ${seat.host}`}</title>
         <rect {...box} className="seat taken" style={{ fill: `hsl(${tileHue(first.login)} 45% 42%)` }} />
-        {first.photo ? (
-          <image {...box} href={first.photo} preserveAspectRatio="xMidYMid slice" />
-        ) : (
-          <text x={seat.x + SEAT_W / 2} y={seat.y + SEAT_H / 2 + 2} className="seat-initials">
-            {first.login.slice(0, 2)}
-          </text>
+        {/* The initials sit under the photo, so a photo that fails to load still shows who it is. */}
+        <text x={cx} y={cy + 2} className="seat-initials">
+          {first.login.slice(0, 2)}
+        </text>
+        {first.photo && (
+          <image x={seat.x} y={seat.y} width={w} height={h} href={first.photo} preserveAspectRatio="xMidYMid slice" clipPath={`url(#seat-clip-${floor.id})`} />
         )}
         {mine && <rect {...box} className="seat-mine" />}
       </a>
@@ -47,55 +47,52 @@ function SeatShape({ seat, occupants, mine }: { seat: Seat; occupants: Occupant[
 }
 
 export function ClusterMap({ env, error, me, now }: Props) {
-  // Open on the floor where the signed-in person sits, once we know it. After that the tab is theirs to choose.
-  const [picked, setPicked] = useState<FloorId | null>(null);
-  const meLoaded = me !== null;
-  const myHost = me?.host ?? null;
-  useEffect(() => {
-    if (meLoaded) setPicked((current) => current ?? defaultFloor(myHost));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on first load, later polls must not move the tab
-  }, [meLoaded]);
-
   const occupants = env?.data ?? [];
   const counts = countByFloor(occupants);
   const offMap = unmapped(occupants);
-  const floor = FLOORS.find((f) => f.id === (picked ?? "GF")) ?? FLOORS[0];
   const secondsAgo = env ? Math.max(0, Math.round((now - env.fetchedAt) / 1000)) : 0;
 
   return (
     <section className="card map">
-      <div className="map-head">
-        <div className="tabs" role="tablist">
-          {FLOORS.map((f) => (
-            <button key={f.id} role="tab" aria-selected={f.id === floor.id} className={f.id === floor.id ? "tab on" : "tab"} onClick={() => setPicked(f.id)}>
-              {f.id} · {counts[f.id]}
-            </button>
-          ))}
-        </div>
-        {env && !env.stale && (
-          <div className="muted">
-            {occupants.length} in clusters now · updated {secondsAgo}s ago
-          </div>
-        )}
+      {env && !env.stale && (
+        <div className="muted map-head">{`${occupants.length} in clusters now · updated ${secondsAgo}s ago`}</div>
+      )}
+      <div className="floors">
+        {FLOORS.map((floor) => {
+          const people = counts[floor.id];
+          const free = freeSeats(floor, occupants);
+          const total = floor.seats.length;
+          return (
+            <section key={floor.id} className="floor-card">
+              <h2 className="floor-name">
+                {floor.name}{" "}
+                <span className="floor-counts muted" title={`Total ${total} seats; ${total - free} occupied; ${free} available`}>
+                  {`🙂 ${people} 🪑 ${free}`}
+                </span>
+              </h2>
+              <svg viewBox={`0 0 ${floor.width} ${floor.height}`} className="floor" role="img" aria-label={`Cluster map, ${floor.name}`}>
+                <defs>
+                  <clipPath id={`seat-clip-${floor.id}`} clipPathUnits="objectBoundingBox">
+                    <rect width="1" height="1" rx="0.22" ry={0.22 * (floor.seat.w / floor.seat.h)} />
+                  </clipPath>
+                </defs>
+                <image href={floor.image} width={floor.width} height={floor.height} />
+                {seatsWithOccupants(floor, occupants).map(({ seat, occupants: here }) => (
+                  <SeatShape key={seat.host} floor={floor} seat={seat} occupants={here} mine={!!me && here.some((o) => o.login === me.login)} />
+                ))}
+              </svg>
+            </section>
+          );
+        })}
       </div>
-      <svg viewBox="0 0 500 300" className="floor" role="img" aria-label={`Cluster map, floor ${floor.id}`}>
-        {floor.walls.map(([x, y, w, h], i) => (
-          <rect key={`w${i}`} x={x} y={y} width={w} height={h} className="wall" />
-        ))}
-        {floor.labels.map(([text, x, y], i) => (
-          <text key={`l${i}`} x={x} y={y} className="room">
-            {text}
-          </text>
-        ))}
-        {seatsWithOccupants(floor, occupants).map(({ seat, occupants: here }) => (
-          <SeatShape key={seat.host} seat={seat} occupants={here} mine={!!me && here.some((o) => o.login === me.login)} />
-        ))}
-      </svg>
       {offMap.length > 0 && (
         <p className="muted">
           Not on map: {offMap.map((o) => `${o.login} @ ${o.host}`).join(", ")}
         </p>
       )}
+      <p className="muted credit">
+        <a href="https://locatepeer.vercel.app/">Floor plans from locatepeer.vercel.app</a>
+      </p>
       <CardStatus env={env} error={error} now={now} />
     </section>
   );

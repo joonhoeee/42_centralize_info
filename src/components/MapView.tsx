@@ -14,7 +14,7 @@ export function MapView() {
   const locations = usePolling<Occupant[]>("/api/locations", THIRTY_SECONDS);
   const now = useNow(1000);
   return (
-    <main className="stack">
+    <main className="stack map-page">
       <Link href="/">← Back</Link>
       <ClusterMap env={locations.env} error={locations.error} me={me.env ? { login: me.env.data.login, host: me.env.data.host } : null} now={now} />
     </main>

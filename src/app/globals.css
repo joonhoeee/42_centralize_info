@@ -86,12 +86,18 @@ button.link { border: 0; padding: 0; text-decoration: underline; }
 .tab { border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 4px 8px; white-space: nowrap; }
 .tab.on { border-bottom-color: var(--accent); font-weight: 600; }
 .floor { width: 100%; height: auto; display: block; overflow: visible; }
-.wall { fill: var(--seat); stroke: var(--seat-line); stroke-width: 0.6; }
-.room { fill: var(--line); font-size: 20px; font-weight: 700; }
-.seat { fill: var(--seat); stroke: var(--seat-line); stroke-width: 0.6; }
-.seat.taken { fill: var(--accent); }
-.seat-initials { fill: #fff; font-size: 7.5px; font-weight: 600; text-anchor: middle; text-transform: uppercase; }
-.seat-mine { fill: none; stroke: var(--accent); stroke-width: 2; }
+.floors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 900px) { .floors { grid-template-columns: minmax(0, 1fr); } }
+.map-page { max-width: 1500px; }
+.floor-card { min-width: 0; }
+.floor-name { margin: 0 0 4px; font-size: 16px; font-weight: 700; color: inherit; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.floor-counts { font-size: 13px; font-weight: 400; }
+.credit { margin: 8px 0 0; font-size: 12px; }
+/* Drawings and empty seats stay light in both themes, so no theme variable here. */
+.seat { fill: silver; fill-opacity: 0.9; stroke: none; }
+.seat.taken { fill-opacity: 1; }
+.seat-initials { fill: #fff; font-size: 13px; font-weight: 600; text-anchor: middle; text-transform: uppercase; }
+.seat-mine { fill: none; stroke: var(--accent); stroke-width: 4; }
 
 /* Profile view */
 .profile-head { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
