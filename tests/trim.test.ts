@@ -38,7 +38,7 @@ test("toMe on a full user", () => {
     level: 3.05,
     grade: "Cadet",
     cursusName: "42cursus",
-    blackholedAt: "2027-04-20T00:42:00.000Z",
+    core: { beginAt: "2026-08-01T00:00:00.000Z", ended: false },
     inProgress: ["A-Maze-ing"],
     evalPoints: 10,
     wallet: 175,
@@ -57,7 +57,7 @@ test("toMe on a bare user falls back", () => {
     level: 0,
     grade: null,
     cursusName: "C Piscine",
-    blackholedAt: null,
+    core: null,
     inProgress: [],
     host: null,
   });
@@ -92,9 +92,9 @@ test("toMe carries the skills of the cursus the level comes from, sorted by name
   expect(toMe(bare, [], []).skills).toEqual([]);
 });
 
-test("toProfile carries what the Me card shows: grade and blackhole date", () => {
-  expect(toProfile(full)).toMatchObject({ grade: "Cadet", blackholedAt: "2027-04-20T00:42:00.000Z" });
-  expect(toProfile(bare)).toMatchObject({ grade: null, blackholedAt: null });
+test("toProfile carries what the Me card shows: grade and the start of the common core", () => {
+  expect(toProfile(full)).toMatchObject({ grade: "Cadet", core: { beginAt: "2026-08-01T00:00:00.000Z", ended: false } });
+  expect(toProfile(bare)).toMatchObject({ grade: null, core: null });
 });
 
 test("toMe / toProfile fill in the cursus's other skills at level 0 when given its skill names", () => {

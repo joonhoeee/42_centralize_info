@@ -34,7 +34,7 @@ export type Me = {
   level: number | null;
   grade: string | null;
   cursusName: string | null;
-  blackholedAt: string | null;
+  core: Core | null;
   inProgress: string[];
   evalPoints: number;
   wallet: number;
@@ -46,6 +46,8 @@ export type Me = {
   registeredEventIds: number[];
   registeredExamIds: number[];
 };
+/** The student's 42cursus (the common core): when it began, and whether 42 has closed it. Null for anyone not in it. */
+export type Core = { beginAt: string; ended: boolean };
 export type FinishedProject = { name: string; mark: number | null; passed: boolean; markedAt: string | null };
 /** One cursus's projects on a profile. */
 export type ProjectGroup = { cursusId: number; cursusName: string; inProgress: string[]; finished: FinishedProject[] };
@@ -56,7 +58,7 @@ export type Profile = {
   photo: string | null;
   level: number | null;
   grade: string | null;
-  blackholedAt: string | null;
+  core: Core | null;
   cursusName: string | null;
   host: string | null;
   wallet: number;

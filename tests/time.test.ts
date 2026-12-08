@@ -17,7 +17,7 @@ test("labels", () => {
   expect(formatWhen("2026-12-11T09:45:00.000Z", now)).toBe("Fri 11 Dec 17:45");
 });
 
-test("days until blackhole counts KL calendar days", () => {
+test("days until a date counts KL calendar days", () => {
   expect(daysUntil("2027-04-20T00:42:00.000Z", now)).toBe(134);
   expect(daysUntil("2026-12-07T15:59:00.000Z", now)).toBe(0);
   expect(daysUntil("2026-12-06T02:00:00.000Z", now)).toBe(-1);

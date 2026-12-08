@@ -1,7 +1,7 @@
 // Turn 42's large JSON answers into the small shapes the page needs.
 // Nothing leaves the server that the page does not use (no phone numbers, no tokens).
 import { groupProjects, pickCursus, splitProjects, withAllSkills, type RawProjectUser } from "../profile";
-import type { Me, Occupant, Profile, Suggestion, UpcomingItem } from "../types";
+import type { Core, Me, Occupant, Profile, Suggestion, UpcomingItem } from "../types";
 
 type RawImage = { link?: string | null; versions?: { small?: string; medium?: string } } | null;
 type RawCursusUser = {
@@ -9,7 +9,7 @@ type RawCursusUser = {
   begin_at: string;
   level: number;
   grade: string | null;
-  blackholed_at: string | null;
+  end_at?: string | null;
   skills: { name: string; level: number }[];
   cursus: { name: string };
 };
@@ -89,6 +89,11 @@ export function mainCursusId(user: unknown): number | null {
   return pickCursus((user as RawUser).cursus_users ?? [])?.cursus_id ?? null;
 }
 
+/** The pace system applies to the 42cursus only. */
+function core(cursus: RawCursusUser | null): Core | null {
+  return cursus && cursus.cursus_id === 21 ? { beginAt: cursus.begin_at, ended: Boolean(cursus.end_at) } : null;
+}
+
 /** `cursusSkillNames`: every skill of the person's cursus, so the ones not started appear at level 0. */
 export function toMe(user: unknown, registeredEventIds: number[], registeredExamIds: number[], cursusSkillNames: string[] = []): Me {
   const u = user as RawUser;
@@ -101,7 +106,7 @@ export function toMe(user: unknown, registeredEventIds: number[], registeredExam
     level: cursus?.level ?? null,
     grade: cursus?.grade ?? null,
     cursusName: cursus?.cursus.name ?? null,
-    blackholedAt: cursus?.blackholed_at ?? null,
+    core: core(cursus),
     inProgress: splitProjects(u.projects_users ?? []).inProgress,
     evalPoints: u.correction_point ?? 0,
     wallet: u.wallet ?? 0,
@@ -125,7 +130,7 @@ export function toProfile(user: unknown, cursusSkillNames: string[] = []): Profi
     photo: photo(u.image, "medium"),
     level: cursus?.level ?? null,
     grade: cursus?.grade ?? null,
-    blackholedAt: cursus?.blackholed_at ?? null,
+    core: core(cursus),
     cursusName: cursus?.cursus.name ?? null,
     host: u.location ?? null,
     wallet: u.wallet ?? 0,

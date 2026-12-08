@@ -5,7 +5,7 @@ const KL_OFFSET_MS = 8 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Number of the KL calendar day (days since 1 Jan 1970, KL time). */
-function klDay(d: Date): number {
+export function klDay(d: Date): number {
   return Math.floor((d.getTime() + KL_OFFSET_MS) / DAY_MS);
 }
 
@@ -73,4 +73,11 @@ export function formatDate(iso: string): string {
 
 export function minutesAgo(ms: number, now: number): number {
   return Math.max(0, Math.floor((now - ms) / 60000));
+}
+
+/** A KL day number as intra writes dates: "21/12/2026". */
+export function formatDay(day: number): string {
+  const d = new Date(day * DAY_MS);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${two(d.getUTCDate())}/${two(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`;
 }
