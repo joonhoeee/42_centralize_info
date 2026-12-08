@@ -119,3 +119,44 @@ Database down or not configured: the card shows everything else and no pace line
 - "Milestone unknown" rather than a guess when projects do not fit the list.
 - Dropping the old black hole line everywhere, including for students with no pace set.
 - The "estimate" note.
+
+## Added on approval (2026-12-08)
+
+The owner approved the design and asked for three things in the style of intra's own dashboard.
+They sent intra's dashboard, not the project graph, so the milestone list is still incomplete.
+
+### Confirmed by the second screenshot
+
+"Common Core ETA 26/05/2028" is cursus start + 670 − 1 days: the "day 1" reading holds for the
+whole pace, not only for milestone 2.
+
+### The milestone list, as far as it is known
+
+Milestone 0: Libft. Milestone 1: ft_printf, get_next_line, push_swap, Exam Rank 02 (inferred
+from the owner's dates, not read from 42). Milestones 2 to 6: unknown. The site therefore stops
+at the first milestone it has no list for. Because that is wrong for a student who is further
+on, the pace control also lets the student set the milestone by hand ("auto" or 0–6). With a
+milestone set by hand, the window starts on the previous milestone's scheduled deadline.
+(Builder's call; replaces "milestone unknown".)
+
+### Pace card, in intra's layout
+
+A card beside the Me card: "Pace 22" and "Milestone deadline 21/12/2026" across the top, a ring
+showing "96 days / on 109". Under the first row, a full-width bar: "Common core ETA" with its
+date at the left, then months along the top, one block per milestone sized by its scheduled
+days, a tick on the finished ones and a line at today. The same card and bar appear on another
+student's profile when they have set a pace. Intra's weekly hours chart is not copied.
+
+### Logtime calendar
+
+A card with the current month and the three before it as small calendars; each day is shaded by
+the hours the student was logged in at a cluster seat that day (KL days; a session that crosses
+midnight is split; one still running counts up to now). Hovering a day gives the time. Source:
+42's seat sessions for that student, re-read at most every 10 minutes. On the dashboard only.
+
+### Event rows with more in them
+
+Each row of Upcoming becomes a small block like intra's agenda: a coloured date tile (weekday,
+day, month), "Exam" or "Event" and the name, for an exam the projects it covers, then how long
+it runs, "in N days" / "today" / "tomorrow" with the start time, the place, and the seats taken.
+"Registered" and the Register button stay. Clicking the name still opens the details pop-up.
