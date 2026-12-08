@@ -5,6 +5,8 @@ const USER_AGENT = "42kl-dashboard/1.0"; // 42 rejects some default agents with 
 const MIN_GAP_MS = 550; // 42 allows 2 requests per second per app
 const RENEW_EARLY_MS = 5 * 60 * 1000;
 const PAGE_SIZE = 100; // the largest page 42 allows
+const TOO_FAST_TRIES = 3; // how often one request is sent when 42 answers "too fast"
+const TOO_FAST_MAX_WAIT_MS = 5000;
 const TIMEOUT_MS = 10_000; // give up on a hung request so the queue keeps moving
 const HOUR_MS = 3_600_000;
 // 42 allows 1200 an hour; stop ourselves before 42 blocks the app. Where several copies of the site run
@@ -58,7 +60,7 @@ export function createFtClient(opts: Options): FtClient {
   const budget = opts.hourlyBudget ?? defaultHourlyBudget();
   let recentStarts: number[] = [];
   function send(url: string, init: RequestInit): Promise<Response> {
-    const run = async () => {
+    const once = async () => {
       const wait = lastStart + MIN_GAP_MS - now();
       if (wait > 0) await sleep(wait);
       recentStarts = recentStarts.filter((t) => now() - t < HOUR_MS);
@@ -73,6 +75,19 @@ export function createFtClient(opts: Options): FtClient {
         });
       } catch {
         throw new FtError("network", 0);
+      }
+    };
+    // Other copies of the site share 42's two-a-second limit but pace only themselves, so 42 sometimes
+    // answers "too fast". Wait as long as it says and ask again, holding the queue so this copy slows down.
+    // A long wait means the hourly limit: that is not sat through.
+    const run = async () => {
+      for (let attempt = 1; ; attempt++) {
+        const res = await once();
+        if (res.status !== 429 || attempt >= TOO_FAST_TRIES) return res;
+        const said = Number(res.headers.get("retry-after"));
+        const waitMs = Number.isFinite(said) && said > 0 ? said * 1000 : 1000;
+        if (waitMs > TOO_FAST_MAX_WAIT_MS) return res;
+        await sleep(waitMs);
       }
     };
     const result = queue.then(run, run);

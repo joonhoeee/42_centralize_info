@@ -83,7 +83,7 @@ test("token call 401 becomes kind secret", async () => {
 });
 
 test("404 → notfound, 429 → ratelimit, 500 → upstream, thrown fetch → network", async () => {
-  const f = fake([token(), json({}, 404), json({}, 429), json({}, 500), new TypeError("fetch failed")]);
+  const f = fake([token(), json({}, 404), json({}, 429), json({}, 429), json({}, 429), json({}, 500), new TypeError("fetch failed")]);
   await expect(f.client.get("/a")).rejects.toMatchObject({ kind: "notfound", status: 404 });
   await expect(f.client.get("/b")).rejects.toMatchObject({ kind: "ratelimit" });
   await expect(f.client.get("/c")).rejects.toMatchObject({ kind: "upstream" });
@@ -156,4 +156,39 @@ test("stops calling 42 once the hourly budget is used, and resumes an hour later
   f.clock.t += 3_600_000;
   await f.client.get("/c");
   expect(f.calls).toHaveLength(4);
+});
+
+// Several copies of the site (on Vercel, plus anyone's laptop) share 42's two-a-second limit
+// but each paces only itself, so now and then 42 says "too fast" to one of them.
+test("a 'too fast' answer from 42 is waited out and asked again, for as long as 42 says", async () => {
+  const f = fake([token(), json({}, 429, { "retry-after": "2" }), json({ ok: 1 })]);
+  expect(await f.client.get("/x")).toEqual({ ok: 1 });
+  expect(f.sleeps).toContain(2000);
+  expect(f.calls.filter((c) => c.url.includes("/v2/x"))).toHaveLength(2);
+});
+
+test("with no Retry-After header the wait is one second", async () => {
+  const f = fake([token(), json({}, 429), json({ ok: 1 })]);
+  await f.client.get("/x");
+  expect(f.sleeps).toContain(1000);
+});
+
+test("after three 'too fast' answers in a row it gives up as ratelimit", async () => {
+  const f = fake([token(), json({}, 429), json({}, 429), json({}, 429)]);
+  await expect(f.client.get("/x")).rejects.toMatchObject({ kind: "ratelimit" });
+  expect(f.calls.filter((c) => c.url.includes("/v2/x"))).toHaveLength(3);
+});
+
+test("a long wait (42's hourly limit) is not sat through: it fails at once", async () => {
+  const f = fake([token(), json({}, 429, { "retry-after": "1800" })]);
+  await expect(f.client.get("/x")).rejects.toMatchObject({ kind: "ratelimit" });
+  expect(f.calls.filter((c) => c.url.includes("/v2/x"))).toHaveLength(1);
+});
+
+test("requests behind a waiting one stay behind it, and every try counts against the hourly budget", async () => {
+  const f = fake([token(), json({}, 429), json({ first: 1 }), json({ second: 1 })], 3);
+  const [a, b] = await Promise.allSettled([f.client.get("/a"), f.client.get("/b")]);
+  expect(a).toMatchObject({ status: "fulfilled", value: { first: 1 } });
+  expect(b).toMatchObject({ status: "rejected", reason: { kind: "ratelimit" } }); // token + 2 tries = budget of 3
+  expect(f.calls.map((c) => c.url.split("/").pop())).toEqual(["token", "a", "a"]);
 });
