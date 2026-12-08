@@ -1,0 +1,42 @@
+import { parseShare } from "@/lib/games/parse";
+
+const ok = (text: string) => {
+  const r = parseShare(text);
+  if (!r.ok) throw new Error("refused: " + r.message);
+  return r.score;
+};
+const refused = (text: string) => {
+  const r = parseShare(text);
+  expect(r.ok).toBe(false);
+  return r.ok ? "" : r.message;
+};
+
+test("Wordle: number, guesses, with its grid", () => {
+  expect(ok("Wordle 1,234 3/6\n\n⬛🟨⬛⬛⬛\n🟩🟩⬛🟩⬛\n🟩🟩🟩🟩🟩")).toEqual({ game: "wordle", puzzle: 1234, solved: true, value: 3, hints: 0, hard: false });
+});
+test("Wordle: a fail is X/6 and counts as 6 guesses unsolved; * is hard mode", () => {
+  expect(ok("Wordle 987 X/6*")).toEqual({ game: "wordle", puzzle: 987, solved: false, value: 6, hints: 0, hard: true });
+  expect(ok("  Wordle 1.234 1/6")).toMatchObject({ puzzle: 1234, value: 1 });
+});
+test("Krillion: day and points, with tiers and the optional link after", () => {
+  expect(ok("Krillion #57 🦐 8421  🟦🟦🟪  https://krillion.io")).toEqual({ game: "krillion", puzzle: 57, solved: true, value: 8421, hints: 0, hard: false });
+});
+test("Krillion: archive, unlimited and shuffle games are not the daily one", () => {
+  for (const t of ["Krillion ⟲ #12 🦐 900  🟦", "Krillion ∞ #3 🦐 900  🟦", "Krillion Shuffle ∞ 🦐 900  🟦"]) expect(refused(t)).toMatch(/daily/i);
+});
+test("Contexto: solved, with and without hints", () => {
+  expect(ok("I played contexto.me #812 and got it in 45 guesses.\n\n🟩🟩 10\n🟨 5\n🟥 30")).toEqual({ game: "contexto", puzzle: 812, solved: true, value: 45, hints: 0, hard: false });
+  expect(ok("I played contexto.me #812 and got it in 1 guess and 1 hint.")).toMatchObject({ value: 1, hints: 1 });
+  expect(ok("I played contexto.me #812 and got it in 30 guesses and 2 hints.")).toMatchObject({ value: 30, hints: 2 });
+});
+test("Contexto: giving up is kept as unsolved", () => {
+  expect(ok("I played contexto.me #812 but I gave up in 60 guesses and 3 hints.")).toEqual({ game: "contexto", puzzle: 812, solved: false, value: 60, hints: 3, hard: false });
+});
+test("refused: empty, prose, impossible scores, and anything over 500 characters", () => {
+  expect(refused("")).toMatch(/paste/i);
+  expect(refused("I got it in 2 today!")).toMatch(/share text/i);
+  refused("Wordle 1,234 9/6");
+  refused("Wordle 1,234 0/6");
+  refused("I played contexto.me #812 and got it in 0 guesses.");
+  expect(refused("Wordle 1,234 3/6" + "⬛".repeat(600))).toMatch(/long/i);
+});
