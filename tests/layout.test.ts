@@ -75,3 +75,11 @@ test("no seat was lost or renamed", () => {
   expect(hosts.filter((h) => h.startsWith("u81z09"))).toEqual([]);
   expect(hosts.filter((h) => h.startsWith("u81z10")).sort()).toEqual(["u81z10s01", "u81z10s02", "u81z10s03", "u81z10s04", "u81z10s05", "u81z10s06"]);
 });
+
+test("u81z08s04 sits beside u81z08s01, with s03 above it (corrected by hand: intra and locatepeer have these two swapped)", () => {
+  const at = (host: string) => FLOORS.flatMap((f) => f.seats).find((s) => s.host === host)!;
+  expect(at("u81z08s04").y).toBe(at("u81z08s01").y);
+  expect(at("u81z08s04").x).toBeLessThan(at("u81z08s01").x);
+  expect(at("u81z08s03").x).toBe(at("u81z08s04").x);
+  expect(at("u81z08s03").y).toBe(at("u81z08s02").y);
+});
