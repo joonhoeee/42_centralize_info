@@ -65,7 +65,7 @@ it under their intra login. One score per student per game per puzzle, and only 
 clear, and it speeds up every ten rows. The rules are plain functions in `src/lib/stack/engine.ts`.
 
 - When a game ends the page sends the result and the server records it under the player's intra login
-  (`/api/stack/score`). The best score of the week counts and shows on the leaderboard's "42 Stack" tab.
+  (`/api/stack/score`). The best score of the week counts and shows in the leaderboard's "42 Stack" card.
 - A week runs from Monday 08:00 Malaysian time. Earlier weeks stay in the table and can be paged back to.
 - The game runs in the browser, so the server cannot prove a score is honest; it refuses numbers the rules
   cannot produce (`src/lib/stack/rules.ts`).

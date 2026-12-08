@@ -144,7 +144,7 @@ export function StackGame() {
             </p>
           )}
           <p>
-            <Link href="/leaderboard?game=stack">This week&apos;s leaderboard →</Link>
+            <Link href="/leaderboard#stack">This week&apos;s leaderboard →</Link>
           </p>
           <p className="muted stack-keys">← → move · ↑ turn · ↓ down · space drop · P pause</p>
         </div>

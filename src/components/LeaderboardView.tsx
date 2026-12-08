@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import type { Board } from "@/app/api/leaderboard/route";
 import { BOARDS, type BoardGame } from "@/lib/games/boards";
 import { readClipboard } from "@/lib/games/clipboard";
@@ -50,41 +50,62 @@ function Pager({ board, go }: { board: Board; go: (puzzle: number | null) => voi
   );
 }
 
-type Note = { kind: "ok" | "error"; text: string };
-
-/** The leaderboard page: paste a game's share text, see everyone's score for that day's puzzle. */
-export function LeaderboardView({ initial = "wordle" }: { initial?: BoardGame }) {
-  const [game, setGame] = useState<BoardGame>(initial);
-  const [puzzle, setPuzzle] = useState<number | null>(null); // null = today's
+/** One game's card: its own board, with its own earlier / later buttons. `refresh` changes when a score is posted. */
+export function BoardCard({ game, label, refresh }: { game: BoardGame; label: string; refresh: number }) {
+  const [puzzle, setPuzzle] = useState<number | null>(null); // null = today's puzzle, or this week
   const [board, setBoard] = useState<Board | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    (async () => {
+      try {
+        const res = await fetch(`/api/leaderboard?game=${game}${puzzle ? `&puzzle=${puzzle}` : ""}`, { cache: "no-store" });
+        const body = await res.json();
+        if (res.status === 401) return window.location.assign("/signin");
+        if (!res.ok) throw new Error(body?.error?.message);
+        if (!current) return;
+        setBoard(body as Board);
+        setLoadError(null);
+      } catch (err) {
+        if (!current) return;
+        setBoard(null);
+        setLoadError((err instanceof Error && err.message) || "Can't reach the server. Check your connection.");
+      }
+    })();
+    return () => {
+      current = false;
+    };
+  }, [game, puzzle, refresh]);
+
+  return (
+    <section className="card board-card" id={game}>
+      <h2>{label}</h2>
+      {loadError && <p className="error">{loadError}</p>}
+      {!board && !loadError && <p className="muted">Loading…</p>}
+      {board && (
+        <>
+          <Pager board={board} go={setPuzzle} />
+          <BoardTable board={board} />
+        </>
+      )}
+      {game === "stack" && (
+        <p className="board-note">
+          <Link href="/stack">Play 42 Stack →</Link> <span className="muted">Best score of the week counts. A new week starts Monday 08:00.</span>
+        </p>
+      )}
+    </section>
+  );
+}
+
+type Note = { kind: "ok" | "error"; text: string };
+
+/** The leaderboard page: paste a game's share text at the top, and every game's board in a card of its own below. */
+export function LeaderboardView() {
+  const [refresh, setRefresh] = useState(0);
   const [text, setText] = useState("");
   const [posting, setPosting] = useState(false);
   const [note, setNote] = useState<Note | null>(null);
-
-  const load = useCallback(async (which: BoardGame, number: number | null) => {
-    try {
-      const res = await fetch(`/api/leaderboard?game=${which}${number ? `&puzzle=${number}` : ""}`, { cache: "no-store" });
-      const body = await res.json();
-      if (res.status === 401) return window.location.assign("/signin");
-      if (!res.ok) throw new Error(body?.error?.message);
-      setBoard(body as Board);
-      setLoadError(null);
-    } catch (err) {
-      setBoard(null);
-      setLoadError((err instanceof Error && err.message) || "Can't reach the server. Check your connection.");
-    }
-  }, []);
-
-  useEffect(() => {
-    load(game, puzzle);
-  }, [game, puzzle, load]);
-
-  const show = (which: BoardGame, number: number | null) => {
-    setBoard(null);
-    setGame(which);
-    setPuzzle(number);
-  };
 
   /** One press: take what the game's Share button copied and post it. */
   async function pasteAndPost() {
@@ -112,8 +133,7 @@ export function LeaderboardView({ initial = "wordle" }: { initial?: BoardGame })
       const label = GAMES.find((g) => g.id === posted.game)?.label ?? posted.game;
       setNote({ kind: "ok", text: `Posted your ${label} #${posted.puzzle} score.` });
       setText("");
-      if (posted.game === game && puzzle === null) load(game, null);
-      else show(posted.game, null);
+      setRefresh((n) => n + 1);
     } catch {
       setNote({ kind: "error", text: "Can't reach the server. Check your connection." });
     } finally {
@@ -136,7 +156,7 @@ export function LeaderboardView({ initial = "wordle" }: { initial?: BoardGame })
           <label htmlFor="share-text" className="muted">
             Or paste it here yourself:
           </label>
-          <textarea id="share-text" rows={4} maxLength={MAX_TEXT} value={text} onChange={(e) => setText(e.target.value)} placeholder="Wordle 1,234 3/6" />
+          <textarea id="share-text" rows={3} maxLength={MAX_TEXT} value={text} onChange={(e) => setText(e.target.value)} placeholder="Wordle 1,234 3/6" />
           <div className="paste-foot">
             <button type="submit" disabled={posting || !text.trim()}>
               Post
@@ -149,31 +169,11 @@ export function LeaderboardView({ initial = "wordle" }: { initial?: BoardGame })
           </div>
         </form>
       </section>
-      <section className="card">
-        <div className="map-head">
-          <h2>Leaderboard</h2>
-          <div className="tabs" role="tablist">
-            {BOARDS.map((g) => (
-              <button key={g.id} type="button" role="tab" aria-selected={g.id === game} className={g.id === game ? "tab on" : "tab"} onClick={() => show(g.id, null)}>
-                {g.label}
-              </button>
-            ))}
-          </div>
-        </div>
-        {loadError && <p className="error">{loadError}</p>}
-        {!board && !loadError && <p className="muted">Loading…</p>}
-        {board && (
-          <>
-            <Pager board={board} go={(n) => show(game, n)} />
-            <BoardTable board={board} />
-            {board.game === "stack" && (
-              <p className="board-note">
-                <Link href="/stack">Play 42 Stack →</Link> <span className="muted">Best score of the week counts. A new week starts Monday 08:00.</span>
-              </p>
-            )}
-          </>
-        )}
-      </section>
+      <div className="boards">
+        {BOARDS.map((b) => (
+          <BoardCard key={b.id} game={b.id} label={b.label} refresh={refresh} />
+        ))}
+      </div>
     </main>
   );
 }

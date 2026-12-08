@@ -17,6 +17,6 @@ test("before a game: an empty 10 × 20 well, a Start button, the keys, and a way
   const out = renderToStaticMarkup(createElement(StackGame));
   expect(out.match(/class="sq"/g)).toHaveLength(200);
   expect(out).toContain(">Start</button>");
-  expect(out).toContain('<a href="/leaderboard?game=stack">');
+  expect(out).toContain('<a href="/leaderboard#stack">');
   for (const name of ["Move left", "Turn", "Move right", "Down", "Drop"]) expect(out).toContain(`aria-label="${name}" disabled=""`);
 });

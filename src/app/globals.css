@@ -176,7 +176,10 @@ a.button.primary { display: inline-block; border-radius: 6px; padding: 6px 12px;
 ul.matches { max-height: 340px; overflow-y: auto; scroll-margin: 12px; }
 
 /* Leaderboard */
-.leaderboard-page { max-width: 640px; }
+.leaderboard-page { max-width: 900px; }
+.boards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.board-card { scroll-margin-top: 12px; min-width: 0; }
+@media (max-width: 700px) { .boards { grid-template-columns: minmax(0, 1fr); } }
 .paste { display: grid; gap: 8px; }
 .paste textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: inherit; resize: vertical; width: 100%; }
 .paste-how { margin: 0; }

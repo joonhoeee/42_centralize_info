@@ -1,14 +1,23 @@
 import { readFileSync } from "node:fs";
-import { boardFromQuery, BOARDS } from "@/lib/games/boards";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { LeaderboardView } from "@/components/LeaderboardView";
+import { BOARDS } from "@/lib/games/boards";
 
-test("the tabs: the three pasted games, then 42 Stack", () => {
+vi.mock("next/link", () => ({
+  default: ({ href, children }: { href: string; children: unknown }) => createElement("a", { href }, children as never),
+}));
+
+test("the boards: the three pasted games, then 42 Stack", () => {
   expect(BOARDS.map((b) => b.id)).toEqual(["wordle", "krillion", "contexto", "stack"]);
 });
 
-test("?game= opens that tab; anything else opens the default", () => {
-  expect(boardFromQuery("stack")).toBe("stack");
-  expect(boardFromQuery("krillion")).toBe("krillion");
-  for (const other of [undefined, "", "chess", ["stack"], 3]) expect(boardFromQuery(other)).toBeUndefined();
+test("every game has a card of its own on the page, all at once, with no tabs", () => {
+  const out = renderToStaticMarkup(createElement(LeaderboardView));
+  const cards = [...out.matchAll(/<section class="card board-card" id="(\w+)"><h2>([^<]+)<\/h2>/g)].map((m) => `${m[1]}:${m[2]}`);
+  expect(cards).toEqual(["wordle:Wordle", "krillion:Krillion", "contexto:Contexto", "stack:42 Stack"]);
+  expect(out).not.toContain('role="tab"');
+  expect(out).toContain('<a href="/stack">Play 42 Stack →</a>');
 });
 
 // A server page that reads a value from a "use client" file gets a placeholder, not the value, and only
