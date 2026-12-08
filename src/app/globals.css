@@ -176,8 +176,8 @@ a.button.primary { display: inline-block; border-radius: 6px; padding: 6px 12px;
 ul.matches { max-height: 340px; overflow-y: auto; scroll-margin: 12px; }
 
 /* Leaderboard */
-.leaderboard-page { max-width: 900px; }
-.boards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.leaderboard-page { max-width: 1272px; }
+.boards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; align-items: start; }
 .board-card { scroll-margin-top: 12px; min-width: 0; }
 @media (max-width: 700px) { .boards { grid-template-columns: minmax(0, 1fr); } }
 .paste { display: grid; gap: 8px; }
@@ -194,34 +194,36 @@ ul.matches { max-height: 340px; overflow-y: auto; scroll-margin: 12px; }
 .board-note { margin: 10px 0 0; font-size: 13px; }
 
 /* 42 Stack */
-.stack-page { max-width: 560px; }
-.stack-game { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 16px; align-items: start; }
+/* On a computer the games fill the height of the window: the well and the maze are sized from it. */
+.stack-page { max-width: 900px; }
+.stack-game { display: grid; grid-template-columns: minmax(0, clamp(240px, calc((100dvh - 130px) / 2), 520px)) minmax(0, 1fr); gap: 24px; align-items: start; }
 .well-wrap { position: relative; }
 .well, .next { display: grid; gap: 1px; }
 .well { background: var(--line); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .sq { aspect-ratio: 1; background: var(--bg); }
-.next { width: fit-content; grid-auto-rows: 18px; }
-.next .sq { width: 18px; background: transparent; }
-.next-box { min-height: 44px; margin-bottom: 10px; }
+.next { width: fit-content; grid-auto-rows: 26px; }
+.next .sq { width: 26px; background: transparent; }
+.next-box { min-height: 60px; margin-bottom: 14px; }
 .sq1 { background: #e4572e; } .sq2 { background: #f3a712; } .sq3 { background: #a8c256; } .sq4 { background: #00a59b; } .sq5 { background: #29a0e0; }
 .sq6 { background: #5c6bc0; } .sq7 { background: #9b5de5; } .sq8 { background: #e056a0; } .sq9 { background: #8d6e63; } .sq10 { background: #607d8b; }
 .next .sq1 { background: #e4572e; } .next .sq2 { background: #f3a712; } .next .sq3 { background: #a8c256; } .next .sq4 { background: #00a59b; } .next .sq5 { background: #29a0e0; }
 .next .sq6 { background: #5c6bc0; } .next .sq7 { background: #9b5de5; } .next .sq8 { background: #e056a0; } .next .sq9 { background: #8d6e63; } .next .sq10 { background: #607d8b; }
 .well-cover { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: color-mix(in srgb, var(--card) 85%, transparent); border-radius: 6px; text-align: center; }
 .well-cover p { margin: 0; }
-.well-word { font-size: 18px; font-weight: 600; }
-.stack-side h2 { margin: 0 0 6px; }
-.stack-stats { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0 0 12px; }
+.well-word { font-size: 24px; font-weight: 600; }
+.stack-side { font-size: 16px; }
+.stack-side h2 { margin: 0 0 6px; font-size: 13px; }
+.stack-stats { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 0 0 16px; font-size: 20px; }
 .stack-stats dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
-.stack-keys { font-size: 12px; }
+.stack-keys { font-size: 13px; }
 .stack-pad { grid-column: 1 / -1; display: flex; gap: 8px; justify-content: center; }
 .stack-pad button { font-size: 20px; min-width: 52px; min-height: 48px; touch-action: manipulation; }
 @media (hover: hover) and (pointer: fine) { .stack-pad { display: none; } }
 @media (max-width: 480px) { .stack-game { grid-template-columns: minmax(0, 1fr) 120px; } .stack-keys { display: none; } }
 
 /* Black Hole Run */
-.run-page { max-width: 640px; }
-.run-game { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.run-page { max-width: 1100px; }
+.run-game { display: grid; grid-template-columns: minmax(0, clamp(320px, calc(100dvh - 130px), 760px)) minmax(0, 1fr); gap: 24px; align-items: start; }
 .maze { display: grid; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; touch-action: none; }
 .mz { aspect-ratio: 1; position: relative; }
 .mz-wall { background: color-mix(in srgb, var(--accent) 55%, var(--card)); }
@@ -235,4 +237,4 @@ ul.matches { max-height: 340px; overflow-y: auto; scroll-margin: 12px; }
 .run-pad button { font-size: 20px; min-height: 48px; touch-action: manipulation; }
 .pad-up { grid-area: up; } .pad-left { grid-area: left; } .pad-down { grid-area: down; } .pad-right { grid-area: right; }
 @media (hover: hover) and (pointer: fine) { .run-pad { display: none; } }
-@media (max-width: 560px) { .run-game { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) { .run-game { grid-template-columns: minmax(0, 1fr); } }

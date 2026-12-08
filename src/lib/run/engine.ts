@@ -188,8 +188,8 @@ export function step(g: Run): Run {
   if (next.over) return next;
   const lostLife = next.lives < g.lives;
 
-  // The black holes: slower than the student, and slower still while running from coffee.
-  const theyMove = next.power > 0 ? next.ticks % 2 === 0 : next.ticks % 4 !== 0;
+  // The black holes: they move two ticks in three, so the student can outrun them; one in two while running from coffee.
+  const theyMove = next.power > 0 ? next.ticks % 2 === 0 : next.ticks % 3 !== 0;
   if (theyMove && !lostLife) {
     const far = distances(next.tiles, next.player);
     for (let i = 0; i < next.chasers.length; i++) {

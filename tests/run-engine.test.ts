@@ -163,3 +163,18 @@ test("it gets faster each round and coffee gets shorter, within limits", () => {
   expect([tickMs(1), tickMs(2), tickMs(50)]).toEqual([180, 165, 90]);
   expect([coffeeTicks(1), coffeeTicks(2), coffeeTicks(50)]).toEqual([40, 35, 15]);
 });
+
+test("black holes are slower than the student: they move two ticks in three, one in two while a coffee lasts", () => {
+  const moves = (power: number) => {
+    let g: Run = { ...newRun(1), power, player: { x: 1, y: 17, dir: null, want: null }, chasers: newRun(1).chasers.map((c, i) => (i === 0 ? { x: 9, y: 3, dir: null, wait: 0 } : { ...c, wait: 100_000 })) };
+    let count = 0;
+    for (let i = 0; i < 12; i++) {
+      const before = g.chasers[0];
+      g = step(g);
+      if (g.chasers[0].x !== before.x || g.chasers[0].y !== before.y) count++;
+    }
+    return count;
+  };
+  expect(moves(0)).toBe(8);
+  expect(moves(1000)).toBe(6);
+});

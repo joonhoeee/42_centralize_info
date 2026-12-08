@@ -73,7 +73,7 @@ clear, and it speeds up every ten rows. The rules are plain functions in `src/li
 ## Black Hole Run
 
 `/run` is the dashboard's own maze-chase game: collect the XP dots around a 19 × 19 maze while three black holes
-give chase; a coffee lets you clear them for a moment; an emptied maze starts a faster round. Three lives.
+give chase at two-thirds of your speed; a coffee lets you clear them for a moment; an emptied maze starts a faster round. Three lives.
 The rules are plain functions in `src/lib/run/engine.ts`.
 
 - Scores work as for 42 Stack: sent when a game ends (`/api/run/score`), best of the week kept, shown in its
