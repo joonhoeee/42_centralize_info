@@ -8,22 +8,23 @@ vi.mock("next/link", () => ({
   default: ({ href, children }: { href: string; children: unknown }) => createElement("a", { href }, children as never),
 }));
 
-test("the boards: the three pasted games, then 42 Stack", () => {
-  expect(BOARDS.map((b) => b.id)).toEqual(["wordle", "krillion", "contexto", "stack"]);
+test("the boards: the three pasted games, then the dashboard's own two", () => {
+  expect(BOARDS.map((b) => b.id)).toEqual(["wordle", "krillion", "contexto", "stack", "run"]);
 });
 
 test("every game has a card of its own on the page, all at once, with no tabs", () => {
   const out = renderToStaticMarkup(createElement(LeaderboardView));
   const cards = [...out.matchAll(/<section class="card board-card" id="(\w+)"><h2>([^<]+)<\/h2>/g)].map((m) => `${m[1]}:${m[2]}`);
-  expect(cards).toEqual(["wordle:Wordle", "krillion:Krillion", "contexto:Contexto", "stack:42 Stack"]);
+  expect(cards).toEqual(["wordle:Wordle", "krillion:Krillion", "contexto:Contexto", "stack:42 Stack", "run:Black Hole Run"]);
   expect(out).not.toContain('role="tab"');
   expect(out).toContain('<a href="/stack">Play 42 Stack →</a>');
+  expect(out).toContain('<a href="/run">Play Black Hole Run →</a>');
 });
 
 // A server page that reads a value from a "use client" file gets a placeholder, not the value, and only
 // fails once deployed (this crashed /leaderboard). Server pages may take components from such files, nothing else.
 test("no server page uses a plain value exported from a client component", () => {
-  for (const page of ["src/app/leaderboard/page.tsx", "src/app/stack/page.tsx", "src/app/map/page.tsx", "src/app/page.tsx"]) {
+  for (const page of ["src/app/leaderboard/page.tsx", "src/app/stack/page.tsx", "src/app/run/page.tsx", "src/app/map/page.tsx", "src/app/page.tsx"]) {
     const source = readFileSync(page, "utf8");
     for (const [, names, from] of source.matchAll(/import \{([^}]+)\} from "@\/components\/([^"]+)"/g)) {
       if (!readFileSync(`src/components/${from}.tsx`, "utf8").startsWith('"use client"')) continue;

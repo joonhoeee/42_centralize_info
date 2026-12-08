@@ -28,6 +28,10 @@ export function QuickLinks() {
         <span>42 Stack</span>
         <span aria-hidden="true">→</span>
       </Link>
+      <Link href="/run">
+        <span>Black Hole Run</span>
+        <span aria-hidden="true">→</span>
+      </Link>
       <Link href="/leaderboard">
         <span>Leaderboard</span>
         <span aria-hidden="true">→</span>

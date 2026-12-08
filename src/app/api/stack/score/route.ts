@@ -18,8 +18,8 @@ export async function POST(req: Request) {
   try {
     const now = Date.now();
     const week = weekOf(now);
-    const { score, rows, placed, ms } = result;
-    return Response.json({ week, ...(await store.submit(week, session.login, { score, rows, placed, ms }, now)) }, { status: 201 });
+    const { score, rows } = result;
+    return Response.json({ week, ...(await store.submit(week, session.login, { score, rows }, now)) }, { status: 201 });
   } catch (err) {
     console.error("stack score:", err instanceof Error ? err.message : err);
     return fail("upstream", "The leaderboard is unavailable right now.", 503);

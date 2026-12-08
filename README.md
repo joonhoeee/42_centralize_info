@@ -70,6 +70,16 @@ clear, and it speeds up every ten rows. The rules are plain functions in `src/li
 - The game runs in the browser, so the server cannot prove a score is honest; it refuses numbers the rules
   cannot produce (`src/lib/stack/rules.ts`).
 
+## Black Hole Run
+
+`/run` is the dashboard's own maze-chase game: collect the XP dots around a 19 × 19 maze while three black holes
+give chase; a coffee lets you clear them for a moment; an emptied maze starts a faster round. Three lives.
+The rules are plain functions in `src/lib/run/engine.ts`.
+
+- Scores work as for 42 Stack: sent when a game ends (`/api/run/score`), best of the week kept, shown in its
+  own leaderboard card, new week on Monday 08:00 Malaysian time.
+- Both games keep their scores through `src/lib/weekly-store.ts`, each in a table of its own.
+
 ## Deploying to Vercel
 
 The site is deployed from this folder with the Vercel CLI (`npm install --global vercel`, then `vercel login`).

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Board } from "@/app/api/leaderboard/route";
-import { BOARDS, type BoardGame } from "@/lib/games/boards";
+import { BOARDS, OWN_GAMES, type BoardGame } from "@/lib/games/boards";
 import { readClipboard } from "@/lib/games/clipboard";
 import { GAMES, MAX_TEXT, type Game } from "@/lib/games/parse";
 
@@ -12,7 +12,7 @@ export function BoardTable({ board }: { board: Board }) {
   if (board.puzzle === null) return <p className="muted">Nobody has posted a score for this game yet.</p>;
   if (!board.entries.length) {
     const current = board.puzzle === board.today;
-    if (board.game === "stack") return <p className="muted">{current ? "Nobody has played this week yet." : "Nobody played that week."}</p>;
+    if (OWN_GAMES[board.game]) return <p className="muted">{current ? "Nobody has played this week yet." : "Nobody played that week."}</p>;
     return <p className="muted">{current ? "Nobody has posted today yet." : "Nobody posted for this puzzle."}</p>;
   }
   return (
@@ -41,7 +41,7 @@ function Pager({ board, go }: { board: Board; go: (puzzle: number | null) => voi
       </button>
       <span>
         {board.title}
-        {puzzle === board.today ? (board.game === "stack" ? " (this week)" : " (today)") : ""}
+        {puzzle === board.today ? (OWN_GAMES[board.game] ? " (this week)" : " (today)") : ""}
       </span>
       <button type="button" onClick={() => go(puzzle + 1 === board.today ? null : puzzle + 1)} disabled={atLatest}>
         Later ›
@@ -89,9 +89,10 @@ export function BoardCard({ game, label, refresh }: { game: BoardGame; label: st
           <BoardTable board={board} />
         </>
       )}
-      {game === "stack" && (
+      {OWN_GAMES[game] && (
         <p className="board-note">
-          <Link href="/stack">Play 42 Stack →</Link> <span className="muted">Best score of the week counts. A new week starts Monday 08:00.</span>
+          <Link href={OWN_GAMES[game].href}>Play {OWN_GAMES[game].label} →</Link>{" "}
+          <span className="muted">Best score of the week counts. A new week starts Monday 08:00.</span>
         </p>
       )}
     </section>

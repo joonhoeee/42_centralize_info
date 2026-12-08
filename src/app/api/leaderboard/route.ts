@@ -1,7 +1,9 @@
 import { errorResponse } from "@/lib/api";
-import { isGame, parseShare, type Game } from "@/lib/games/parse";
+import { isGame, parseShare } from "@/lib/games/parse";
 import { rank, scoreLabel, todaysPuzzle } from "@/lib/games/rank";
 import { scoreStore, type ScoreStore } from "@/lib/games/store";
+import type { BoardGame } from "@/lib/games/boards";
+import { runStore } from "@/lib/run/store";
 import { requireSession } from "@/lib/session";
 import { weekOf, weekTitle } from "@/lib/stack/rules";
 import { stackStore } from "@/lib/stack/store";
@@ -10,10 +12,10 @@ export const dynamic = "force-dynamic";
 
 export type BoardEntry = { rank: number; login: string; label: string; hard: boolean; mine: boolean };
 /**
- * One game's board for one puzzle, or for one week of 42 Stack (then `puzzle` and `today` are week numbers).
+ * One game's board for one puzzle, or for one week of 42 Stack or Black Hole Run (then `puzzle` and `today` are week numbers).
  * `puzzle` is null when nothing has ever been posted and today's number is unknown. `title` names what is shown.
  */
-export type Board = { game: Game | "stack"; puzzle: number | null; today: number | null; title: string | null; entries: BoardEntry[] };
+export type Board = { game: BoardGame; puzzle: number | null; today: number | null; title: string | null; entries: BoardEntry[] };
 
 const refused = (message: string, status = 400) => Response.json({ error: { kind: "refused", message } }, { status });
 const unavailable = () => Response.json({ error: { kind: "upstream", message: "The leaderboard is unavailable right now." } }, { status: 503 });
@@ -32,11 +34,16 @@ async function withStore(handler: (login: string, store: ScoreStore) => Promise<
   }
 }
 
-/** 42 Stack's board: each student's best score of one week, highest first; equal scores share a rank, earlier first. */
-async function stackBoard(req: Request): Promise<Response> {
+/** The dashboard's own games, ranked by the week, and where each keeps its scores. */
+const WEEKLY = { stack: stackStore, run: runStore };
+type WeeklyGame = keyof typeof WEEKLY;
+const isWeekly = (game: unknown): game is WeeklyGame => typeof game === "string" && Object.hasOwn(WEEKLY, game);
+
+/** A weekly board: each student's best score of one week, highest first; equal scores share a rank, earlier first. */
+async function weeklyBoard(req: Request, game: WeeklyGame): Promise<Response> {
   const session = await requireSession();
   if (!session) return errorResponse("session");
-  const store = stackStore();
+  const store = WEEKLY[game]();
   if (!store) return unavailable();
   try {
     const today = weekOf(Date.now());
@@ -48,7 +55,7 @@ async function stackBoard(req: Request): Promise<Response> {
       const rank = i > 0 && rows[i - 1].score === r.score ? entries[i - 1].rank : i + 1;
       entries.push({ rank, login: r.login, label: `${r.score.toLocaleString("en-US")} pts`, hard: false, mine: r.login === session.login });
     });
-    const board: Board = { game: "stack", puzzle: week, today, title: weekTitle(week), entries };
+    const board: Board = { game, puzzle: week, today, title: weekTitle(week), entries };
     return Response.json(board);
   } catch (err) {
     console.error("leaderboard:", err instanceof Error ? err.message : err);
@@ -58,7 +65,8 @@ async function stackBoard(req: Request): Promise<Response> {
 
 /** GET /api/leaderboard?game=wordle[&puzzle=1234]: the board for today's puzzle, or the one asked for. */
 export function GET(req: Request) {
-  if (new URL(req.url).searchParams.get("game") === "stack") return stackBoard(req);
+  const asked = new URL(req.url).searchParams.get("game");
+  if (isWeekly(asked)) return weeklyBoard(req, asked);
   return withStore(async (login, store) => {
     const params = new URL(req.url).searchParams;
     const game = params.get("game");

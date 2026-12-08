@@ -218,3 +218,21 @@ ul.matches { max-height: 340px; overflow-y: auto; scroll-margin: 12px; }
 .stack-pad button { font-size: 20px; min-width: 52px; min-height: 48px; touch-action: manipulation; }
 @media (hover: hover) and (pointer: fine) { .stack-pad { display: none; } }
 @media (max-width: 480px) { .stack-game { grid-template-columns: minmax(0, 1fr) 120px; } .stack-keys { display: none; } }
+
+/* Black Hole Run */
+.run-page { max-width: 640px; }
+.run-game { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.maze { display: grid; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; touch-action: none; }
+.mz { aspect-ratio: 1; position: relative; }
+.mz-wall { background: color-mix(in srgb, var(--accent) 55%, var(--card)); }
+.mz-dot::after, .mz-coffee::after, .mz-hole::after, .mz-me::after { content: ""; position: absolute; border-radius: 50%; }
+.mz-dot::after { inset: 40%; background: var(--muted); }
+.mz-coffee::after { inset: 22%; background: #b5651d; border-radius: 3px 3px 45% 45%; }
+.mz-me::after { inset: 12%; background: #f3a712; }
+.mz-hole::after { inset: 10%; background: #1a1026; box-shadow: 0 0 0 2px #9b5de5; }
+.mz-hole.mz-weak::after { background: transparent; box-shadow: 0 0 0 2px #29a0e0; }
+.run-pad { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 56px); grid-template-areas: ". up ." "left down right"; gap: 6px; justify-content: center; }
+.run-pad button { font-size: 20px; min-height: 48px; touch-action: manipulation; }
+.pad-up { grid-area: up; } .pad-left { grid-area: left; } .pad-down { grid-area: down; } .pad-right { grid-area: right; }
+@media (hover: hover) and (pointer: fine) { .run-pad { display: none; } }
+@media (max-width: 560px) { .run-game { grid-template-columns: minmax(0, 1fr); } }
