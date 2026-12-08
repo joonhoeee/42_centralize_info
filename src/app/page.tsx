@@ -1,13 +1,14 @@
 import { redirect } from "next/navigation";
 import { signOut } from "@/auth";
 import { Dashboard } from "@/components/Dashboard";
+import { QuickLinks } from "@/components/QuickLinks";
 import { requireSession } from "@/lib/session";
 
 export default async function Home() {
   const session = await requireSession();
   if (!session) redirect("/signin");
   return (
-    <main>
+    <main className="with-links">
       <header className="top">
         <h1>42KL</h1>
         <form
@@ -22,7 +23,10 @@ export default async function Home() {
           </button>
         </form>
       </header>
-      <Dashboard />
+      <div className="page-body">
+        <QuickLinks />
+        <Dashboard />
+      </div>
     </main>
   );
 }
