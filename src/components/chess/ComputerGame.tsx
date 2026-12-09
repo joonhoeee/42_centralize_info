@@ -1,0 +1,116 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { createEngine, type Engine } from "@/lib/chess/engine";
+import { LEVELS, isLevel, type Level } from "@/lib/chess/levels";
+import type { Side } from "@/lib/chess/settings";
+import { Board, MoveList, positionAfter } from "./Board";
+
+const SAVE_KEY = "chess:computer";
+export type SavedComputerGame = { level: Level; side: Side; moves: string[]; resigned?: boolean };
+
+/** The game against the computer kept in this browser, so a refresh picks it up again. Null when there is none. */
+export function loadComputerGame(): SavedComputerGame | null {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SAVE_KEY) ?? "null");
+    if (!raw || !isLevel(raw.level) || (raw.side !== "w" && raw.side !== "b") || !Array.isArray(raw.moves)) return null;
+    positionAfter(raw.moves); // throws on a damaged list
+    return raw as SavedComputerGame;
+  } catch {
+    return null;
+  }
+}
+function saveComputerGame(g: SavedComputerGame | null) {
+  try {
+    if (g) localStorage.setItem(SAVE_KEY, JSON.stringify(g));
+    else localStorage.removeItem(SAVE_KEY);
+  } catch {
+    // private window or storage blocked: the game simply is not kept
+  }
+}
+
+function resultText(g: SavedComputerGame, chess: ReturnType<typeof positionAfter>["chess"]): string | null {
+  if (g.resigned) return "You resigned. The computer wins.";
+  if (chess.isCheckmate()) return chess.turn() === g.side ? "Checkmate. The computer wins." : "Checkmate. You win!";
+  if (chess.isStalemate()) return "Stalemate. It's a draw.";
+  if (chess.isInsufficientMaterial()) return "Neither side can checkmate. It's a draw.";
+  if (chess.isThreefoldRepetition()) return "The same position came up three times. It's a draw.";
+  if (chess.isDrawByFiftyMoves()) return "Fifty moves without a capture or pawn move. It's a draw.";
+  return null;
+}
+
+/** A game against Stockfish, run in this browser. No clock, not rated, never sent to the server. */
+export function ComputerGame({ initial, onExit }: { initial: SavedComputerGame; onExit(): void }) {
+  const [game, setGame] = useState<SavedComputerGame>(initial);
+  const [thinking, setThinking] = useState(false);
+  const [engineError, setEngineError] = useState(false);
+  const engine = useRef<Engine | null>(null);
+  const { fen, lastMove, chess } = positionAfter(game.moves);
+  const result = resultText(game, chess);
+  const computerToMove = !result && chess.turn() !== game.side;
+
+  useEffect(() => {
+    try {
+      engine.current = createEngine();
+    } catch {
+      setEngineError(true);
+    }
+    return () => engine.current?.quit();
+  }, []);
+
+  useEffect(() => saveComputerGame(game), [game]);
+
+  useEffect(() => {
+    if (!computerToMove || !engine.current) return;
+    let current = true;
+    setThinking(true);
+    engine.current
+      .bestMove(fen, game.level)
+      .then((uci) => {
+        if (!current) return;
+        if (!uci) return setEngineError(true);
+        setGame((g) => ({ ...g, moves: [...g.moves, uci] }));
+      })
+      .catch(() => current && setEngineError(true))
+      .finally(() => current && setThinking(false));
+    return () => {
+      current = false;
+    };
+  }, [computerToMove, fen, game.level]);
+
+  const newGame = () => {
+    saveComputerGame(null);
+    onExit();
+  };
+
+  return (
+    <section className="card chess-game">
+      <Board fen={fen} orientation={game.side} movable={!result && !computerToMove} lastMove={lastMove} onMove={(uci) => setGame((g) => ({ ...g, moves: [...g.moves, uci] }))} />
+      <div className="chess-side">
+        <h2>
+          vs Computer · {LEVELS[game.level].label} · you play {game.side === "w" ? "White" : "Black"}
+        </h2>
+        {result ? (
+          <p className="chess-result" role="status">
+            {result}
+          </p>
+        ) : (
+          <p className="muted" role="status">
+            {engineError ? "The computer couldn't start. Try reloading the page." : thinking ? "The computer is thinking…" : chess.inCheck() ? "Check! Your move." : "Your move."}
+          </p>
+        )}
+        <MoveList moves={game.moves} />
+        <p className="chess-actions">
+          {!result && (
+            <button type="button" onClick={() => setGame((g) => ({ ...g, resigned: true }))}>
+              Resign
+            </button>
+          )}
+          <button type="button" className={result ? "primary" : undefined} onClick={newGame}>
+            New game
+          </button>
+        </p>
+      </div>
+    </section>
+  );
+}
