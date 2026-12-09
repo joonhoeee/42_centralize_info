@@ -1,0 +1,41 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { ProjectsCard } from "@/components/ProjectsCard";
+import type { ProjectGroup } from "@/lib/types";
+
+const group: ProjectGroup = {
+  cursusId: 21,
+  cursusName: "42cursus",
+  inProgress: ["minishell"],
+  finished: [
+    { name: "push_swap", mark: 84, passed: true, markedAt: null },
+    { name: "ft_printf", mark: 0, passed: false, markedAt: null },
+    { name: "Libft", mark: 125, passed: true, markedAt: null },
+  ],
+};
+
+test("a tile per project: in progress first, then each result with a bar filled to its mark", () => {
+  const out = renderToStaticMarkup(createElement(ProjectsCard, { groups: [group] }));
+  expect(out.match(/class="ptile /g)).toHaveLength(4);
+  const tiles = out.slice(out.indexOf('class="ptiles"'));
+  expect(tiles.indexOf("minishell")).toBeLessThan(tiles.indexOf("push_swap"));
+  expect(out).toContain('class="ptile fail"');
+  // 84 of 125, and Libft's 100 plus 25 of bonus.
+  expect(out).toContain("width:67.2%");
+  expect(out).toContain('class="pbar-bonus" style="left:80%;width:20%"');
+});
+
+test("the summary counts passes and fails, averages the passed marks, and trails the results oldest first", () => {
+  const out = renderToStaticMarkup(createElement(ProjectsCard, { groups: [group] }));
+  expect(out).toContain("<b>2</b> passed");
+  expect(out).toContain("<b>1</b> failed");
+  expect(out).toContain("average <b>105</b>");
+  const trail = out.slice(out.indexOf('class="ptrail"'), out.indexOf("</ol>"));
+  expect(trail.indexOf("Libft")).toBeLessThan(trail.indexOf("push_swap"));
+});
+
+test("with nothing to show it says so", () => {
+  const out = renderToStaticMarkup(createElement(ProjectsCard, { groups: [{ ...group, inProgress: [], finished: [] }] }));
+  expect(out).toContain("No projects yet");
+  expect(out).not.toContain("ptrail");
+});

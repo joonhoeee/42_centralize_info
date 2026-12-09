@@ -199,9 +199,6 @@ dialog.details::backdrop { background: rgba(0, 0, 0, 0.45); }
 .skill { display: grid; grid-template-columns: minmax(110px, 1.4fr) 44px 3fr 40px; gap: 8px; align-items: center; padding: 3px 0; }
 .bar { height: 8px; background: var(--seat); border-radius: 4px; overflow: hidden; }
 .bar > span { display: block; height: 100%; background: var(--accent); }
-.projects { list-style: none; margin: 0; padding: 0; }
-.projects li { display: flex; gap: 8px; padding: 2px 0; }
-.projects .mark { margin-left: auto; font-variant-numeric: tabular-nums; }
 .passed { color: var(--ok); }
 .failed { color: var(--danger); }
 .stack { display: grid; gap: 12px; }
@@ -352,3 +349,41 @@ ul.matches { max-height: 340px; overflow-y: auto; scroll-margin: 12px; }
 .agenda-for { font-size: var(--fs-s); color: var(--muted); overflow-wrap: anywhere; }
 .agenda-meta { display: flex; flex-wrap: wrap; gap: 0 12px; font-size: var(--fs-s); color: var(--muted); }
 .agenda-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+
+/*
+ * Projects: a tight grid of tiles, each with a bar filled to its mark (tick at 100, bonus darker).
+ * Above them, a trail of one cell per result, oldest first.
+ */
+.projects-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-bottom: 8px; }
+.projects-head h2 { margin: 0; }
+.projects-card .tabs { margin: 0; gap: 2px; }
+.projects-card .tab { padding: 2px 8px; font-size: var(--fs-s); }
+.tab-count { font-family: var(--font-num); color: var(--muted); }
+
+.projects-sum { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-bottom: 10px; }
+.ptrail { display: flex; flex-wrap: wrap; gap: 2px; list-style: none; margin: 0; padding: 0; flex: 1 1 200px; min-width: 0; }
+.ptrail li { width: 7px; height: 16px; border-radius: 2px; background: var(--teal); }
+.ptrail li.fail { background: repeating-linear-gradient(135deg, var(--danger) 0 2px, transparent 2px 4px); box-shadow: inset 0 0 0 1px var(--danger); }
+.projects-stats { display: flex; gap: 12px; font-size: var(--fs-s); color: var(--muted); white-space: nowrap; }
+.projects-stats b { font-family: var(--font-num); font-weight: 500; color: var(--text); }
+.projects-stats .failed b { color: var(--danger); }
+
+.ptiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 4px; list-style: none; margin: 0; padding: 0; }
+.ptile { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 8px; padding: 6px 8px 7px; border-radius: 4px; background: var(--surface); font-size: var(--fs-s); line-height: 1.25; }
+.ptile-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.ptile-mark { font-family: var(--font-num); font-size: 12px; color: var(--muted); }
+.ptile.pass .ptile-mark { color: var(--text); }
+.ptile.fail .ptile-name { color: var(--muted); font-weight: 400; }
+.ptile.fail .ptile-mark { color: var(--danger); }
+.ptile.now { background: none; box-shadow: inset 0 0 0 1px var(--line); }
+.ptile.now .ptile-mark { font-family: var(--font-sans); color: var(--teal); }
+
+/* The bar is 0 to 125; the tick sits at 100 (80% across). */
+.pbar { grid-column: 1 / -1; position: relative; height: 4px; border-radius: 2px; background: var(--seat); overflow: hidden; }
+.pbar::after { content: ""; position: absolute; left: 80%; top: 0; bottom: 0; width: 1px; background: var(--surface); }
+.pbar-base, .pbar-bonus { position: absolute; top: 0; bottom: 0; left: 0; }
+.pbar-base { background: var(--teal); }
+.pbar-bonus { background: color-mix(in srgb, var(--teal) 55%, var(--ink)); }
+.ptile.fail .pbar-base { background: repeating-linear-gradient(135deg, var(--danger) 0 3px, transparent 3px 5px); }
+.ptile.now .pbar { background: repeating-linear-gradient(90deg, var(--line) 0 6px, transparent 6px 10px); }
+@media (max-width: 480px) { .ptiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
