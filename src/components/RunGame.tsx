@@ -106,7 +106,6 @@ export function RunGame() {
 
   return (
     <main className="stack run-page">
-      <Link href="/">← Back</Link>
       <section className="card run-game">
         <div
           className="well-wrap"

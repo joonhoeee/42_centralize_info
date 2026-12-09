@@ -100,7 +100,6 @@ export function StackGame() {
 
   return (
     <main className="stack stack-page">
-      <Link href="/">← Back</Link>
       <section className="card stack-game">
         <div className="well-wrap">
           <Squares cells={cells} className="well" />

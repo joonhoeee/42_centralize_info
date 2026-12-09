@@ -144,7 +144,6 @@ export function LeaderboardView() {
 
   return (
     <main className="stack leaderboard-page">
-      <Link href="/">← Back</Link>
       <section className="card">
         <h2>Post your score</h2>
         <form className="paste" onSubmit={post}>

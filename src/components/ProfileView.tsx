@@ -1,12 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { messageFor } from "@/lib/messages";
 import type { ApiError, Envelope, Profile } from "@/lib/types";
 import { skillRows } from "@/lib/view";
-import { PaceSection } from "./PaceCard";
-import { PersonSummary } from "./PersonSummary";
+import { StatusStrip } from "./PaceCard";
 import { ProjectsCard } from "./ProjectsCard";
 import { SkillsRadar } from "./SkillsRadar";
 import { useNow } from "./usePolling";
@@ -38,7 +36,6 @@ export function ProfileView({ login, raw }: { login: string | null; raw: string 
 
   return (
     <main className="stack">
-      <Link href="/">← Back</Link>
       {problem && <p className="error">{problem}</p>}
       {!problem && !profile && <p className="muted">Loading…</p>}
       {profile && <Details p={profile} />}
@@ -51,13 +48,9 @@ function Details({ p }: { p: Profile }) {
   const skills = skillRows(p.skills.filter((s) => s.level > 0));
   const now = useNow(60_000);
   return (
-    <div className="grid">
-      {/* The same card as "me" on the dashboard, for this student. */}
-      <section className="card">
-        <div className="me">
-          <PersonSummary person={p} />
-        </div>
-        <SkillsRadar skills={p.skills} />
+    <div className="dash">
+      {/* The same strip as yours on the dashboard, for this student. */}
+      <StatusStrip person={p} editable={false} now={now}>
         <div className="facts">
           {p.cursusName && <span>{p.cursusName}</span>}
           <span>{p.host ? `At ${p.host}` : "Not at a cluster"}</span>
@@ -66,9 +59,13 @@ function Details({ p }: { p: Profile }) {
             Open on intra
           </a>
         </div>
-      </section>
-      <PaceSection login={p.login} core={p.core} groups={p.projectGroups} editable={false} now={now} />
+      </StatusStrip>
 
+      <div className="dash-cols">
+      <section className="card">
+        <h2>Skill map</h2>
+        <SkillsRadar skills={p.skills} />
+      </section>
       <section className="card">
         <h2>Skills</h2>
         {skills.length === 0 && <p className="muted">No skills yet</p>}
@@ -83,6 +80,7 @@ function Details({ p }: { p: Profile }) {
           </div>
         ))}
       </section>
+      </div>
 
       <ProjectsCard groups={p.projectGroups} />
     </div>

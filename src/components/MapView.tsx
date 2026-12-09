@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import type { Me, Occupant } from "@/lib/types";
 import { ClusterMap } from "./ClusterMap";
 import { useNow, usePolling } from "./usePolling";
@@ -15,7 +14,6 @@ export function MapView() {
   const now = useNow(1000);
   return (
     <main className="stack map-page">
-      <Link href="/">← Back</Link>
       <ClusterMap env={locations.env} error={locations.error} me={me.env ? { login: me.env.data.login, host: me.env.data.host } : null} now={now} />
     </main>
   );

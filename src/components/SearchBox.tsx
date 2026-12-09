@@ -19,6 +19,7 @@ export function SearchBox() {
   const [picked, setPicked] = useState(-1);
   const [waiting, setWaiting] = useState(false);
   const listRef = useRef<HTMLUListElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const [slow, setSlow] = useState(false);
   const [answered, setAnswered] = useState<string | null>(null);
 
@@ -120,12 +121,20 @@ export function SearchBox() {
 
   const typed = searchText(text);
 
-  // The box sits low on the page: when the list opens, scroll so all of it is on screen.
-  // And when the arrow keys move past the visible rows, keep the chosen row in view.
-  const listShown = open && matches.length > 0;
+  // "/" anywhere on the page jumps to the box, unless you are already typing somewhere.
   useEffect(() => {
-    if (listShown) listRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [listShown, matches]);
+    function onSlash(e: KeyboardEvent) {
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName))) return;
+      e.preventDefault();
+      inputRef.current?.focus();
+    }
+    window.addEventListener("keydown", onSlash);
+    return () => window.removeEventListener("keydown", onSlash);
+  }, []);
+
+  // When the arrow keys move past the visible rows, keep the chosen row in view.
   useEffect(() => {
     listRef.current?.querySelector("li.on")?.scrollIntoView({ block: "nearest" });
   }, [picked]);
@@ -141,12 +150,17 @@ export function SearchBox() {
           : "";
 
   return (
-    <section className="card">
-      <form className="search" onSubmit={submit}>
-        <label htmlFor="login-search">Find a student</label>
+    <form className="search" role="search" onSubmit={submit}>
+        <label htmlFor="login-search" className="sr-only">
+          Find a student
+        </label>
         <div className="search-field">
           <input
+            ref={inputRef}
             id="login-search"
+            type="search"
+            enterKeyHint="search"
+            aria-busy={busy}
             value={text}
             onChange={(e) => {
               setText(e.target.value);
@@ -155,7 +169,7 @@ export function SearchBox() {
             onFocus={() => setOpen(true)}
             onBlur={() => setOpen(false)}
             onKeyDown={onKey}
-            placeholder="Login or name"
+            placeholder="Find a student by login or name"
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
@@ -164,7 +178,13 @@ export function SearchBox() {
             aria-controls="login-matches"
             aria-autocomplete="list"
           />
-          {note && <div className="matches muted note">{note}</div>}
+          {problem ? (
+            <div className="matches note error" role="alert">
+              {problem}
+            </div>
+          ) : (
+            note && <div className="matches muted note">{note}</div>
+          )}
           {showList && (
             <ul id="login-matches" className="matches" role="listbox" ref={listRef}>
               {matches.map((m, i) => (
@@ -187,11 +207,10 @@ export function SearchBox() {
             </ul>
           )}
         </div>
-        <button className="primary" type="submit" disabled={busy}>
-          {busy ? "Searching…" : "Search"}
+        {/* Enter searches; the button is for those who look for one, and says when a search is running. */}
+        <button className="search-go" type="submit" disabled={busy} aria-label="Search">
+          {busy ? "…" : "↵"}
         </button>
       </form>
-      {problem && <p className="error">{problem}</p>}
-    </section>
   );
 }

@@ -1,48 +1,45 @@
 "use client";
 
-import Link from "next/link";
 import type { Me, UpcomingItem } from "@/lib/types";
+import { CardStatus } from "./CardStatus";
 import { LogtimeCard } from "./LogtimeCard";
-import { MeCard } from "./MeCard";
-import { PaceSection } from "./PaceCard";
+import { StatusStrip } from "./PaceCard";
 import { ProjectsCard } from "./ProjectsCard";
-import { SearchBox } from "./SearchBox";
+import { SkillsRadar } from "./SkillsRadar";
 import { Upcoming } from "./Upcoming";
 import { useNow, usePolling } from "./usePolling";
 
 const TEN_MINUTES = 600_000;
 
-/** The first view: my status, upcoming events, student search, and the way to the cluster map. */
+/** The first view: me and my milestone deadline across the top, then upcoming events beside logtime and skills, then projects. */
 export function Dashboard() {
   const me = usePolling<Me>("/api/me", TEN_MINUTES);
   const upcoming = usePolling<UpcomingItem[]>("/api/upcoming", TEN_MINUTES);
   const now = useNow(1000);
 
   return (
-    <div className="grid">
-      <MeCard env={me.env} error={me.error} now={now} />
-      {me.env && <PaceSection login={me.env.data.login} core={me.env.data.core} groups={me.env.data.projectGroups} editable now={now} />}
-      <Upcoming
-        env={upcoming.env}
-        error={upcoming.error}
-        me={me.env?.data ?? null}
-        now={now}
-        onChanged={() => Promise.all([me.reload(), upcoming.reload()])}
-      />
-      <LogtimeCard now={now} />
-      <div className="wide">
-        <SearchBox />
-      </div>
-      {/* The map lives on its own page: it asks 42 every 30 seconds, so it only runs when someone opens it. */}
-      <section className="card wide map-entry">
-        <div>
-          <b>Cluster map</b>
-          <div className="muted">Who is at which seat right now, floor by floor.</div>
+    <div className="dash">
+      <StatusStrip person={me.env?.data ?? null} editable now={now}>
+        <CardStatus env={me.env} error={me.error} now={now} />
+      </StatusStrip>
+      <div className="dash-cols">
+        <Upcoming
+          env={upcoming.env}
+          error={upcoming.error}
+          me={me.env?.data ?? null}
+          now={now}
+          onChanged={() => Promise.all([me.reload(), upcoming.reload()])}
+        />
+        <div className="dash-side">
+          <LogtimeCard now={now} />
+          {me.env && (
+            <section className="card">
+              <h2>Skills</h2>
+              <SkillsRadar skills={me.env.data.skills} />
+            </section>
+          )}
         </div>
-        <Link className="button primary" href="/map">
-          Open cluster map
-        </Link>
-      </section>
+      </div>
       {me.env && <ProjectsCard groups={me.env.data.projectGroups} />}
     </div>
   );

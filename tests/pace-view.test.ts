@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { barMonths, PaceBar, PaceBox } from "@/components/PaceCard";
+import { barMonths, PaceBar, PaceCountdown } from "@/components/PaceCard";
 import { LogtimeMonths } from "@/components/LogtimeCard";
 import { PersonSummary } from "@/components/PersonSummary";
 import { paceStatus } from "@/lib/pace";
@@ -14,15 +14,18 @@ const pass = (name: string, date: string): FinishedProject => ({ name, mark: 100
 const done = [pass("Libft", "2026-08-03"), pass("ft_printf", "2026-08-08"), pass("get_next_line", "2026-08-13"), pass("push_swap", "2026-09-03"), pass("Exam Rank 02", "2026-09-03")];
 const status = paceStatus({ pace: 22, milestone: null }, core, done, now);
 
-test("the pace box reads like intra's: pace, deadline, days spent on days allowed, days left", () => {
-  const out = renderToStaticMarkup(createElement(PaceBox, { status }));
-  for (const text of ["<span>Pace</span><b>22</b>", "Milestone 2 deadline:", "21/12/2026", "96 days", "On 109", "13 days left", "estimate"]) expect(out).toContain(text);
+test("the countdown leads with days left, then the deadline, days used of days allowed, and the pace", () => {
+  const out = renderToStaticMarkup(createElement(PaceCountdown, { status }));
+  for (const text of ["13 days left", "Milestone 2 deadline: ", "21/12/2026", "96 days used of 109", "Pace 22 months", "estimate"]) expect(out).toContain(text);
+  expect(out.indexOf("13 days left")).toBeLessThan(out.indexOf("Milestone 2 deadline"));
 });
 
 test("past the deadline it says how many days over, and a finished core has no deadline", () => {
   const late = paceStatus({ pace: 22, milestone: null }, core, done, new Date("2026-12-25T04:00:00.000Z"));
-  expect(renderToStaticMarkup(createElement(PaceBox, { status: late }))).toContain("4 days over");
-  const finished = renderToStaticMarkup(createElement(PaceBox, { status: { ...status, finished: true } }));
+  const lateOut = renderToStaticMarkup(createElement(PaceCountdown, { status: late }));
+  expect(lateOut).toContain("4 days over");
+  expect(lateOut).toContain('class="countdown over"');
+  const finished = renderToStaticMarkup(createElement(PaceCountdown, { status: { ...status, finished: true } }));
   expect(finished).toContain("Common core finished");
   expect(finished).not.toContain("deadline:");
 });

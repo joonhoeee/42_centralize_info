@@ -26,15 +26,12 @@ export function QuickLinks() {
       {/* Part of this site, so they open here and not in a new tab. */}
       <Link href="/stack">
         <span>42 Stack</span>
-        <span aria-hidden="true">→</span>
       </Link>
       <Link href="/run">
         <span>Black Hole Run</span>
-        <span aria-hidden="true">→</span>
       </Link>
       <Link href="/leaderboard">
         <span>Leaderboard</span>
-        <span aria-hidden="true">→</span>
       </Link>
     </nav>
   );
