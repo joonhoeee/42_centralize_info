@@ -45,10 +45,10 @@ test("private lobbies are joined by code and never listed", async () => {
   expect(await res.json()).toMatchObject({ id: made.id, status: "playing", code: null });
 });
 
-test("a lobby whose creator left 30 s ago drops off the list", async () => {
+test("a lobby whose creator left 90 s ago drops off the list", async () => {
   await create({});
   as("bob");
-  vi.setSystemTime(T0 + 30_001);
+  vi.setSystemTime(T0 + 90_001);
   expect((await list()).lobbies).toEqual([]);
   as("alice");
   expect((await list()).mine).toBeNull();
@@ -113,4 +113,36 @@ test("no session → 401; no database → 503", async () => {
   const res = await create({});
   expect(res.status).toBe(503);
   expect((await res.json()).error.message).toBe("Chess is unavailable right now.");
+});
+
+test("opening the join link again after joining returns your game", async () => {
+  const made = await (await create({ visibility: "private" })).json();
+  as("bob");
+  await join({ code: made.code });
+  const again = await join({ code: made.code });
+  expect(again.status).toBe(200);
+  expect(await again.json()).toMatchObject({ id: made.id, status: "playing", you: expect.any(String) });
+});
+
+test("two join requests from the same person at once both land in the game", async () => {
+  const made = await (await create({})).json();
+  as("bob");
+  const [a, b] = await Promise.all([join({ id: made.id }), join({ id: made.id })]);
+  expect([a.status, b.status]).toEqual([200, 200]);
+});
+
+test("the creator's check-in landing mid-join does not turn the joiner away", async () => {
+  const made = await (await create({})).json();
+  const realGet = store.get;
+  let interfered = false;
+  store.get = async (id) => {
+    const g = await realGet(id);
+    if (!interfered && g) {
+      interfered = true;
+      await store.save({ ...g, seen: { ...g.seen, alice: Date.now() } });
+    }
+    return g;
+  };
+  as("bob");
+  expect((await join({ id: made.id })).status).toBe(200);
 });

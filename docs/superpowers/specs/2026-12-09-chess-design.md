@@ -95,7 +95,8 @@ The owner chose **A**.
 - The Join list shows each open public lobby: creator's login and rating, time control, rated or
   casual, and the side the joiner would get. It refreshes about every two seconds.
 - An open lobby is removed when its creator cancels it, or when the creator's waiting page has
-  not checked in for 30 seconds (they closed the tab).
+  not checked in for 90 seconds (they closed the tab; 90 rather than 30 because browsers slow
+  hidden tabs to about one check-in a minute).
 - When someone joins, sides are fixed (Random is decided then) and both pages go to the game.
 
 ### vs Players: live games
@@ -117,7 +118,7 @@ The owner chose **A**.
 - **Coming back:** a player who opens `/chess` while they have an open lobby or an unfinished
   game is taken straight back to it.
 - A player cannot join their own lobby.
-- **Leaving:** if a player's page has not checked in for 60 seconds while it is their turn in a
+- **Leaving:** if a player's page has not checked in for 90 seconds while it is their turn in a
   game with no clock, the opponent may claim the win. With a clock, the clock simply runs out.
 - **Draw offers and takebacks** are stored on the game and shown to the opponent on their next
   check-in, with accept and decline. A takeback undoes the asker's last move (and the opponent's
@@ -158,7 +159,8 @@ Lobbies can be games in a "waiting" status rather than a separate table.
 - Takebacks are allowed in rated games when switched on, because the opponent must agree.
 - Games against the computer are not rated and are never sent to the server.
 - Elo with K = 40 for the first 20 games, then K = 20, starting at 1200.
-- 30-second abort rule, 60-second leaving rule for no-clock games, 30-second lobby expiry.
+- 30-second abort rule, 90-second leaving rule for no-clock games, 90-second lobby expiry
+  (raised from 60 and 30 after review: hidden browser tabs check in only about once a minute).
 - One open lobby or game per player at a time; opening `/chess` returns you to it.
 - Clocks start only after each player's first move (the 30-second abort window covers that).
 - Unattended games are settled whenever the server next reads them, rather than by a timer.

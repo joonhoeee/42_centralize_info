@@ -21,6 +21,8 @@ export type GameView = {
   canClaim: boolean;
   result: GameRecord["result"];
   ratingChange: { w: number; b: number } | null;
+  /** Goes up with every stored change, so a page can drop an answer older than the one it shows. */
+  version: number;
 };
 
 export function playerView(login: string, ratings: RatingRow[]): PlayerView {
@@ -45,5 +47,6 @@ export function viewFor(g: GameRecord, login: string, ratings: RatingRow[], now:
     canClaim: canClaim(g, login, now),
     result: g.result,
     ratingChange: g.ratingChange,
+    version: g.version,
   };
 }

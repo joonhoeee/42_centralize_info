@@ -177,21 +177,21 @@ test("a move clears a pending offer", () => {
   expect(ok(move(offered, "alice", "e2e4", 0, T0)).offer).toBeNull();
 });
 
-test("claim needs a no-clock game and 60 s gone on their turn", () => {
+test("claim needs a no-clock game and 90 s gone on their turn", () => {
   const g = play(started({ time: "none" }), ["e2e4", "e7e5", "g1f3"]);
-  expect(canClaim(g, "alice", T0 + 60_000)).toBe(false);
-  expect(canClaim(g, "alice", T0 + 60_001)).toBe(true);
-  expect(canClaim(g, "bob", T0 + 60_001)).toBe(false);
+  expect(canClaim(g, "alice", T0 + 90_000)).toBe(false);
+  expect(canClaim(g, "alice", T0 + 90_001)).toBe(true);
+  expect(canClaim(g, "bob", T0 + 90_001)).toBe(false);
   expect(canClaim(started(), "alice", T0 + 600_000)).toBe(false); // clocked
-  expect(claimAbandoned(g, "alice", T0 + 60_000)).toMatchObject({ ok: false, status: 400 });
-  expect(ok(claimAbandoned(g, "alice", T0 + 60_001)).result).toEqual({ winner: "w", reason: "abandoned", at: T0 + 60_001 });
+  expect(claimAbandoned(g, "alice", T0 + 90_000)).toMatchObject({ ok: false, status: 400 });
+  expect(ok(claimAbandoned(g, "alice", T0 + 90_001)).result).toEqual({ winner: "w", reason: "abandoned", at: T0 + 90_001 });
 });
 
-test("waiting lobby expires 30 s after the creator's last check-in", () => {
+test("waiting lobby expires 90 s after the creator's last check-in", () => {
   let lobby = newLobby("g1", "alice", DEFAULT_SETTINGS, null, T0);
   lobby = checkIn(lobby, "alice", T0 + 20_000);
-  expect(settle(lobby, T0 + 50_000).status).toBe("waiting");
-  expect(settle(lobby, T0 + 50_001).status).toBe("cancelled");
+  expect(settle(lobby, T0 + 110_000).status).toBe("waiting");
+  expect(settle(lobby, T0 + 110_001).status).toBe("cancelled");
 });
 
 test("check-in only rewrites a check-in older than 5 s", () => {

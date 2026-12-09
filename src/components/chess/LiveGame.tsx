@@ -42,6 +42,11 @@ function signed(n: number) {
   return n > 0 ? `+${n}` : String(n);
 }
 
+/** The answer to show: `incoming`, unless the page already shows a newer one (a poll sent before a move can arrive after it). */
+export function keepNewest(current: GameView | null, incoming: GameView): GameView {
+  return current && current.version > incoming.version ? current : incoming;
+}
+
 const POLL_MS = 1000;
 const HIDDEN_POLL_MS = 5000;
 
@@ -54,8 +59,11 @@ export function LiveGame({ id, login, onExit }: { id: string; login: string; onE
   const received = useRef<{ at: number; serverNow: number } | null>(null);
 
   const accept = useCallback((v: GameView) => {
-    received.current = { at: Date.now(), serverNow: v.serverNow };
-    setView(v);
+    setView((current) => {
+      const shown = keepNewest(current, v);
+      if (shown === v) received.current = { at: Date.now(), serverNow: v.serverNow };
+      return shown;
+    });
   }, []);
 
   const load = useCallback(async () => {
@@ -171,7 +179,7 @@ export function LiveGame({ id, login, onExit }: { id: string; login: string; onE
         {playing && view.offer && !offerToMe && <p className="muted">{view.offer.kind === "draw" ? "You offered a draw." : "You asked for a takeback."} Waiting for an answer…</p>}
         {playing && view.canClaim && (
           <p className="chess-offer">
-            Your opponent has been gone for over a minute.{" "}
+            Your opponent has been gone for over 90 seconds.{" "}
             <button type="button" className="primary" disabled={sending} onClick={() => send({ action: "claim" })}>
               Claim the win
             </button>

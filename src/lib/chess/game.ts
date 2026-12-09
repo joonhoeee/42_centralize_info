@@ -44,8 +44,9 @@ export type GameRecord = {
 export type Outcome = { ok: true; game: GameRecord } | { ok: false; status: 400 | 403 | 409; message: string };
 
 const FIRST_MOVE_MS = 30_000;
-const LOBBY_EXPIRY_MS = 30_000;
-const GONE_MS = 60_000;
+// Generous on purpose: browsers slow timers in tabs hidden for a while to about one a minute.
+const LOBBY_EXPIRY_MS = 90_000;
+const GONE_MS = 90_000;
 const CHECK_IN_EVERY_MS = 5_000;
 const CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
@@ -171,8 +172,8 @@ export function move(g: GameRecord, login: string, uci: string, seenPly: number,
   const side = sideOf(g, login);
   if (!side) return refuse(403, "You're not playing in this game.");
   if (g.status !== "playing") return refuse(400, "This game is over.");
-  if (turnOf(g) !== side) return refuse(400, "It's not your turn.");
   if (seenPly !== g.moves.length) return refuse(409, "The game changed. Try again.");
+  if (turnOf(g) !== side) return refuse(400, "It's not your turn.");
   const m = UCI.exec(uci);
   if (!m) return refuse(400, "That move isn't possible.");
   const chess = position(g);
@@ -250,7 +251,7 @@ export function answer(g: GameRecord, login: string, accept: boolean, now: numbe
   });
 }
 
-/** A no-clock game whose player to move has been gone for over 60 s: the other player may take the win. */
+/** A no-clock game whose player to move has been gone for over 90 s: the other player may take the win. */
 export function canClaim(g: GameRecord, login: string, now: number): boolean {
   const side = sideOf(g, login);
   if (!side || g.status !== "playing" || g.clocks !== null || g.settings.time !== "none" || turnOf(g) === side) return false;
@@ -259,6 +260,6 @@ export function canClaim(g: GameRecord, login: string, now: number): boolean {
 }
 
 export function claimAbandoned(g: GameRecord, login: string, now: number): Outcome {
-  if (!canClaim(g, login, now)) return refuse(400, "You can claim the win only after your opponent has been gone for a minute.");
+  if (!canClaim(g, login, now)) return refuse(400, "You can claim the win only after your opponent has been gone for 90 seconds.");
   return done(finish(g, sideOf(g, login), "abandoned", now));
 }

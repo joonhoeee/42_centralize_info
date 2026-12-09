@@ -15,6 +15,7 @@ export type GameAction =
 
 type Ctx = { params: Promise<{ id: string }> };
 const NOT_FOUND = "That game doesn't exist.";
+const RETRIES = 3;
 const isMember = (g: GameRecord, login: string) => g.creator === login || sideOf(g, login) !== null;
 
 async function view(store: ChessStore, g: GameRecord, login: string, now: number) {
@@ -56,14 +57,19 @@ function apply(g: GameRecord, login: string, body: Partial<Record<string, unknow
 export function POST(req: Request, { params }: Ctx) {
   return chessRoute(async (login, store, now) => {
     const body = (await req.json().catch(() => null)) as Partial<Record<string, unknown>> | null;
-    const found = await store.get((await params).id);
-    if (!found || !isMember(found, login)) return refused(NOT_FOUND, 404);
-    const g = checkIn(await settled(store, found, now), login, now);
-    const outcome = body ? apply(g, login, body, now) : null;
-    if (!outcome) return refused("That isn't something you can do in a game.");
-    if (!outcome.ok) return refused(outcome.message, outcome.status);
-    const stored = await write(store, g, outcome.game);
-    if (!stored) return refused("The game changed. Try again.", 409);
-    return view(store, stored, login, now);
+    const id = (await params).id;
+    // Check-ins also change the stored game, so losing a race usually means nothing that matters moved:
+    // read it again and re-apply. A real change (a move) is caught by the action itself, e.g. the move's ply.
+    for (let attempt = 0; attempt < RETRIES; attempt++) {
+      const found = await store.get(id);
+      if (!found || !isMember(found, login)) return refused(NOT_FOUND, 404);
+      const g = checkIn(await settled(store, found, now), login, now);
+      const outcome = body ? apply(g, login, body, now) : null;
+      if (!outcome) return refused("That isn't something you can do in a game.");
+      if (!outcome.ok) return refused(outcome.message, outcome.status);
+      const stored = await write(store, g, outcome.game);
+      if (stored) return view(store, stored, login, now);
+    }
+    return refused("The game changed. Try again.", 409);
   });
 }

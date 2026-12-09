@@ -77,15 +77,15 @@ test("resign, draw offer and accept, takeback", async () => {
   expect(await (await act({ action: "resign" })).json()).toMatchObject({ status: "over", result: { reason: "resign", winner: "b" } });
 });
 
-test("claim is refused until the opponent has been gone 60 s", async () => {
+test("claim is refused until the opponent has been gone 90 s", async () => {
   await startGame({ time: "none" });
   await mv("alice", "e2e4", 0);
   await mv("bob", "e7e5", 1);
   await mv("alice", "g1f3", 2);
   as("alice");
-  vi.setSystemTime(T0 + 60_000);
+  vi.setSystemTime(T0 + 90_000);
   expect((await act({ action: "claim" })).status).toBe(400);
-  vi.setSystemTime(T0 + 60_001);
+  vi.setSystemTime(T0 + 90_001);
   expect(await (await read()).json()).toMatchObject({ canClaim: true });
   expect(await (await act({ action: "claim" })).json()).toMatchObject({ status: "over", result: { winner: "w", reason: "abandoned" } });
 });
@@ -120,4 +120,28 @@ test("the creator can cancel a waiting lobby", async () => {
 test("an unknown action is refused", async () => {
   await startGame();
   expect((await act({ action: "fly" })).status).toBe(400);
+});
+
+test("a check-in landing between reading and writing a move does not refuse the move", async () => {
+  await startGame();
+  const realGet = store.get;
+  let interfered = false;
+  store.get = async (id) => {
+    const g = await realGet(id);
+    if (!interfered && g) {
+      interfered = true; // bob's page checks in while alice's move is in flight
+      await store.save({ ...g, seen: { ...g.seen, bob: T0 } });
+    }
+    return g;
+  };
+  const res = await act({ action: "move", uci: "e2e4", ply: 0 });
+  expect(res.status).toBe(200);
+  expect((await store.get("g1"))!.moves).toEqual(["e2e4"]);
+});
+
+test("every view carries the stored version, so pages can drop older answers", async () => {
+  await startGame();
+  const before = await (await read()).json();
+  const after = await (await act({ action: "move", uci: "e2e4", ply: 0 })).json();
+  expect(after.version).toBeGreaterThan(before.version);
 });

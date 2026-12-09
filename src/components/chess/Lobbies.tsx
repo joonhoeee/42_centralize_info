@@ -169,7 +169,7 @@ export function Lobbies({ login, onGame, onBack }: { login: string; onGame(id: s
   );
 }
 
-/** Your lobby, waiting for someone to join. Checking in keeps it open; closing the page closes it after 30 s. */
+/** Your lobby, waiting for someone to join. Checking in keeps it open; closing the page closes it after 90 s. */
 function Waiting({ lobby, onStart, onClosed }: { lobby: GameView; onStart(): void; onClosed(): void }) {
   const [view, setView] = useState(lobby);
   const [error, setError] = useState<string | null>(null);
