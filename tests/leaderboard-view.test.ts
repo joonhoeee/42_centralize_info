@@ -27,3 +27,9 @@ test("42 Stack's empty board speaks of weeks, not days", () => {
   expect(draw({ game: "stack", puzzle: 2970, today: 2970, title: "Week of 7 Dec", entries: [] })).toContain("Nobody has played this week yet.");
   expect(draw({ game: "stack", puzzle: 2969, today: 2970, title: "Week of 30 Nov", entries: [] })).toContain("Nobody played that week.");
 });
+
+test("chess: an empty ratings board says so, and has no earlier / later buttons", () => {
+  const out = draw({ game: "chess", puzzle: null, today: null, title: "Ratings", entries: [] });
+  expect(out).toContain("Nobody has played a rated game yet.");
+  expect(out).not.toContain("Earlier");
+});

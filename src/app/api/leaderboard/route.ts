@@ -7,6 +7,9 @@ import { runStore } from "@/lib/run/store";
 import { requireSession } from "@/lib/session";
 import { weekOf, weekTitle } from "@/lib/stack/rules";
 import { stackStore } from "@/lib/stack/store";
+import { chessStore } from "@/lib/chess/store";
+import { settled } from "@/lib/chess/load";
+import { PROVISIONAL_UNDER } from "@/lib/chess/rating";
 
 export const dynamic = "force-dynamic";
 
@@ -63,9 +66,41 @@ async function weeklyBoard(req: Request, game: WeeklyGame): Promise<Response> {
   }
 }
 
+/**
+ * Chess ratings, all-time: players with 10 or more rated games first, then the rest, each highest first.
+ * Games that ran out of time while nobody was looking are settled first, so their results count.
+ */
+async function chessBoard(): Promise<Response> {
+  const session = await requireSession();
+  if (!session) return errorResponse("session");
+  const store = chessStore();
+  if (!store) return unavailable();
+  try {
+    const now = Date.now();
+    for (const g of await store.unfinished()) await settled(store, g, now);
+    const rows = await store.ratings();
+    const established = (r: { games: number }) => r.games >= PROVISIONAL_UNDER;
+    rows.sort((a, b) => Number(established(b)) - Number(established(a)) || b.rating - a.rating || a.login.localeCompare(b.login));
+    const entries: BoardEntry[] = [];
+    rows.forEach((r, i) => {
+      const prev = rows[i - 1];
+      const tied = prev && prev.rating === r.rating && established(prev) === established(r);
+      const games = `${r.games} ${r.games === 1 ? "game" : "games"}`;
+      const label = `${r.rating}${established(r) ? "" : "?"} · ${games} · ${r.wins}–${r.draws}–${r.losses}`;
+      entries.push({ rank: tied ? entries[i - 1].rank : i + 1, login: r.login, label, hard: false, mine: r.login === session.login });
+    });
+    const board: Board = { game: "chess", puzzle: null, today: null, title: "Ratings", entries };
+    return Response.json(board);
+  } catch (err) {
+    console.error("leaderboard:", err instanceof Error ? err.message : err);
+    return unavailable();
+  }
+}
+
 /** GET /api/leaderboard?game=wordle[&puzzle=1234]: the board for today's puzzle, or the one asked for. */
 export function GET(req: Request) {
   const asked = new URL(req.url).searchParams.get("game");
+  if (asked === "chess") return chessBoard();
   if (isWeekly(asked)) return weeklyBoard(req, asked);
   return withStore(async (login, store) => {
     const params = new URL(req.url).searchParams;

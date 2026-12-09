@@ -30,6 +30,9 @@ export function QuickLinks() {
       <Link href="/run">
         <span>Black Hole Run</span>
       </Link>
+      <Link href="/chess">
+        <span>Chess</span>
+      </Link>
       <Link href="/leaderboard">
         <span>Leaderboard</span>
       </Link>

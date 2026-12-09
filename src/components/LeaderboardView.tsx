@@ -9,6 +9,7 @@ import { GAMES, MAX_TEXT, type Game } from "@/lib/games/parse";
 
 /** One game's board for one puzzle (or one week of 42 Stack): rank, who, score. */
 export function BoardTable({ board }: { board: Board }) {
+  if (board.game === "chess" && !board.entries.length) return <p className="muted">Nobody has played a rated game yet.</p>;
   if (board.puzzle === null) return <p className="muted">Nobody has posted a score for this game yet.</p>;
   if (!board.entries.length) {
     const current = board.puzzle === board.today;
@@ -92,7 +93,7 @@ export function BoardCard({ game, label, refresh }: { game: BoardGame; label: st
       {OWN_GAMES[game] && (
         <p className="board-note">
           <Link href={OWN_GAMES[game].href}>Play {OWN_GAMES[game].label} →</Link>{" "}
-          <span className="muted">Best score of the week counts. A new week starts Monday 08:00.</span>
+          <span className="muted">{OWN_GAMES[game].note}</span>
         </p>
       )}
     </section>

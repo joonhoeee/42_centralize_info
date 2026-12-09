@@ -105,7 +105,7 @@ test("Krillion has no known calendar: the first post sets it, and later posts ar
 });
 
 test("an unknown game is refused", async () => {
-  expect((await get("game=chess")).status).toBe(400);
+  expect((await get("game=checkers")).status).toBe(400);
 });
 
 test("no database, or a database that fails: 503 with the leaderboard's own words", async () => {
