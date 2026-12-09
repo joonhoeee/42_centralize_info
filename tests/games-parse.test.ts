@@ -34,6 +34,12 @@ test("Contexto: solved, with and without hints", () => {
   expect(ok("I played contexto.me #812 and got it in 1 guess and 1 hint.")).toMatchObject({ value: 1, hints: 1 });
   expect(ok("I played contexto.me #812 and got it in 30 guesses and 2 hints.")).toMatchObject({ value: 30, hints: 2 });
 });
+test("Contexto: the dated share text maps the date to the puzzle number", () => {
+  expect(ok("I played contexto.me 12/09/2026 and got it in 56 guesses.\n\n🟩 16\n🟨 16\n🟥🟥 24")).toEqual({ game: "contexto", puzzle: 1543, solved: true, value: 56, hints: 0, hard: false });
+  expect(ok("I played contexto.me 09/19/2022 and got it in 3 guesses and 1 hint.")).toMatchObject({ puzzle: 1, hints: 1 });
+  expect(refused("I played contexto.me unlimited and got it in 5 guesses.")).toMatch(/daily/i);
+  refused("I played contexto.me 13/40/2026 and got it in 5 guesses.");
+});
 test("Contexto: giving up is kept as unsolved", () => {
   expect(ok("I played contexto.me #812 but I gave up in 60 guesses and 3 hints.")).toEqual({ game: "contexto", puzzle: 812, solved: false, value: 60, hints: 3, hard: false });
 });

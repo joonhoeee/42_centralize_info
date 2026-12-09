@@ -48,10 +48,12 @@ export function parseShare(raw: string): { ok: true; score: Score } | { ok: fals
     return { ok: true, score: { game: "krillion", puzzle, solved: true, value: digits(krillion[2]), hints: 0, hard: false } };
   }
 
-  // I played contexto.me #812 and got it in 45 guesses [and 2 hints].   /   ... but I gave up in 60 guesses and 3 hints.
-  const contexto = /I played contexto\.me #(\d+) (and got it|but I gave up) in (\d+) guess(?:es)?(?: and (\d+) hints?)?/.exec(text);
+  // I played contexto.me 12/09/2026 and got it in 45 guesses [and 2 hints].   /   ... but I gave up in 60 guesses and 3 hints.
+  // Older versions wrote "#812" where the date is now; both are read. "unlimited" games do not count.
+  const contexto = /I played contexto\.me (#\d+|\d{1,2}\/\d{1,2}\/\d{4}|\S+) (and got it|but I gave up) in (\d+) guess(?:es)?(?: and (\d+) hints?)?/.exec(text);
   if (contexto) {
-    const puzzle = Number(contexto[1]);
+    const puzzle = contextoPuzzle(contexto[1]);
+    if (puzzle === null) return no("Only Contexto's daily game counts here, not unlimited games.");
     const guesses = Number(contexto[3]);
     if (guesses < 1 || puzzle < 1) return no("That Contexto result isn't possible.");
     return {
@@ -61,4 +63,19 @@ export function parseShare(raw: string): { ok: true; score: Score } | { ok: fals
   }
 
   return no(NOT_A_SHARE);
+}
+
+const DAY_MS = 86_400_000;
+const CONTEXTO_EN_START = Date.UTC(2022, 8, 18); // English game #0 is 2022-09-18; the share date is start + puzzle days
+
+/** "#812" or the English share date "MM/DD/YYYY" to a puzzle number; null for anything else (an unlimited game, a bad date). */
+function contextoPuzzle(label: string): number | null {
+  if (label.startsWith("#")) return Number(label.slice(1));
+  const date = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(label);
+  if (!date) return null;
+  const [month, day, year] = [Number(date[1]), Number(date[2]), Number(date[3])];
+  const ms = Date.UTC(year, month - 1, day);
+  const back = new Date(ms);
+  if (back.getUTCMonth() !== month - 1 || back.getUTCDate() !== day) return null;
+  return Math.round((ms - CONTEXTO_EN_START) / DAY_MS);
 }
