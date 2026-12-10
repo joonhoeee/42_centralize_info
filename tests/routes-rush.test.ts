@@ -3,6 +3,7 @@ import { weekOf } from "@/lib/stack/rules";
 
 const session = vi.hoisted(() => ({ value: { userId: 101, login: "alice" } as { userId: number; login: string } | null }));
 const db = vi.hoisted(() => ({ rush: null as unknown }));
+vi.mock("@/lib/ft/sources", () => ({ loadPhotos: async () => new Map([["bob", "/p/bob"]]) }));
 vi.mock("@/lib/session", () => ({ requireSession: async () => session.value }));
 vi.mock("@/lib/rush/store", () => ({ rushStore: () => db.rush }));
 vi.mock("@/lib/run/store", () => ({ runStore: () => null }));
@@ -91,8 +92,8 @@ test("the weekly board: fastest first, labelled with WPM and accuracy", async ()
   expect(await board()).toEqual({
     game: "rush", puzzle: WEEK, today: WEEK, title: "Week of 7 Dec",
     entries: [
-      { rank: 1, login: "bob", label: "110 wpm · 96%", hard: false, mine: true },
-      { rank: 2, login: "alice", label: "70 wpm · 98%", hard: false, mine: false },
+      { rank: 1, login: "bob", photo: "/p/bob", label: "110 wpm · 96%", hard: false, mine: true },
+      { rank: 2, login: "alice", photo: null, label: "70 wpm · 98%", hard: false, mine: false },
     ],
   });
 });

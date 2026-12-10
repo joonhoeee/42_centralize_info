@@ -12,10 +12,19 @@ import { chessStore } from "@/lib/chess/store";
 import type { WeeklyRow } from "@/lib/weekly-store";
 import { settled } from "@/lib/chess/load";
 import { PROVISIONAL_UNDER } from "@/lib/chess/rating";
+import { loadPhotos } from "@/lib/ft/sources";
 
 export const dynamic = "force-dynamic";
 
-export type BoardEntry = { rank: number; login: string; label: string; hard: boolean; mine: boolean };
+export type BoardEntry = { rank: number; login: string; photo: string | null; label: string; hard: boolean; mine: boolean };
+type Unpictured = Omit<BoardEntry, "photo">;
+
+/** Each entry with its student's photo, or null when the directory has none (or is not loaded yet). */
+async function pictured(entries: Unpictured[]): Promise<BoardEntry[]> {
+  if (!entries.length) return [];
+  const photos = await loadPhotos();
+  return entries.map((e) => ({ ...e, photo: photos.get(e.login) ?? null }));
+}
 /**
  * One game's board for one puzzle, or for one week of one of the dashboard's own weekly games (then `puzzle` and `today` are week numbers).
  * `puzzle` is null when nothing has ever been posted and today's number is unknown. `title` names what is shown.
@@ -60,12 +69,12 @@ async function weeklyBoard(req: Request, game: WeeklyGame): Promise<Response> {
     const asked = Number(new URL(req.url).searchParams.get("puzzle"));
     const week = Number.isInteger(asked) && asked > 0 && asked <= today ? asked : today;
     const rows = (await store.board(week)).sort((a, b) => b.score - a.score || a.at - b.at);
-    const entries: BoardEntry[] = [];
+    const entries: Unpictured[] = [];
     rows.forEach((r, i) => {
       const rank = i > 0 && rows[i - 1].score === r.score ? entries[i - 1].rank : i + 1;
       entries.push({ rank, login: r.login, label: WEEKLY[game].label(r), hard: false, mine: r.login === session.login });
     });
-    const board: Board = { game, puzzle: week, today, title: weekTitle(week), entries };
+    const board: Board = { game, puzzle: week, today, title: weekTitle(week), entries: await pictured(entries) };
     return Response.json(board);
   } catch (err) {
     console.error("leaderboard:", err instanceof Error ? err.message : err);
@@ -88,7 +97,7 @@ async function chessBoard(): Promise<Response> {
     const rows = await store.ratings();
     const established = (r: { games: number }) => r.games >= PROVISIONAL_UNDER;
     rows.sort((a, b) => Number(established(b)) - Number(established(a)) || b.rating - a.rating || a.login.localeCompare(b.login));
-    const entries: BoardEntry[] = [];
+    const entries: Unpictured[] = [];
     rows.forEach((r, i) => {
       const prev = rows[i - 1];
       const tied = prev && prev.rating === r.rating && established(prev) === established(r);
@@ -96,7 +105,7 @@ async function chessBoard(): Promise<Response> {
       const label = `${r.rating}${established(r) ? "" : "?"} · ${games} · ${r.wins}–${r.draws}–${r.losses}`;
       entries.push({ rank: tied ? entries[i - 1].rank : i + 1, login: r.login, label, hard: false, mine: r.login === session.login });
     });
-    const board: Board = { game: "chess", puzzle: null, today: null, title: "Ratings", entries };
+    const board: Board = { game: "chess", puzzle: null, today: null, title: "Ratings", entries: await pictured(entries) };
     return Response.json(board);
   } catch (err) {
     console.error("leaderboard:", err instanceof Error ? err.message : err);
@@ -122,7 +131,7 @@ export function GET(req: Request) {
       puzzle,
       today,
       title: puzzle === null ? null : `Puzzle #${puzzle}`,
-      entries: entries.map((r) => ({ rank: r.rank, login: r.login, label: scoreLabel(r), hard: r.hard, mine: r.login === login })),
+      entries: await pictured(entries.map((r) => ({ rank: r.rank, login: r.login, label: scoreLabel(r), hard: r.hard, mine: r.login === login }))),
     };
     return Response.json(board);
   });

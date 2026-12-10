@@ -3,6 +3,7 @@ import { weekOf } from "@/lib/stack/rules";
 
 const session = vi.hoisted(() => ({ value: { userId: 101, login: "alice" } as { userId: number; login: string } | null }));
 const db = vi.hoisted(() => ({ run: null as unknown, stack: null as unknown }));
+vi.mock("@/lib/ft/sources", () => ({ loadPhotos: async () => new Map([["bob", "/p/bob"]]) }));
 vi.mock("@/lib/session", () => ({ requireSession: async () => session.value }));
 vi.mock("@/lib/run/store", () => ({ runStore: () => db.run }));
 vi.mock("@/lib/stack/store", () => ({ stackStore: () => db.stack }));
@@ -80,9 +81,9 @@ test("the two games keep separate weekly boards", async () => {
   await stack.submit(WEEK, "bob", { score: 4000, rows: 12 }, NOW);
   expect(await board("run")).toEqual({
     game: "run", puzzle: WEEK, today: WEEK, title: "Week of 7 Dec",
-    entries: [{ rank: 1, login: "alice", label: "700 pts", hard: false, mine: true }],
+    entries: [{ rank: 1, login: "alice", photo: null, label: "700 pts", hard: false, mine: true }],
   });
-  expect(await board("stack")).toMatchObject({ game: "stack", entries: [{ login: "bob", label: "4,000 pts", mine: false }] });
+  expect(await board("stack")).toMatchObject({ game: "stack", entries: [{ login: "bob", photo: "/p/bob", label: "4,000 pts", mine: false }] });
 });
 
 test("no database: 503 with the leaderboard's own words", async () => {

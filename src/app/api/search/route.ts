@@ -19,7 +19,7 @@ export function GET(req: Request) {
     const directory = await loadDirectory();
     const found: Envelope<Suggestion[]> = {
       ...directory,
-      data: matchPeople(directory.data, new URL(req.url).searchParams.get("q") ?? "", MOST),
+      data: matchPeople(directory.data, new URL(req.url).searchParams.get("q") ?? "", MOST).map(({ login, fullName }) => ({ login, fullName })),
     };
     return found;
   });

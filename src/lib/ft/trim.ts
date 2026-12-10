@@ -1,7 +1,7 @@
 // Turn 42's large JSON answers into the small shapes the page needs.
 // Nothing leaves the server that the page does not use (no phone numbers, no tokens).
 import { IN_PROGRESS, groupProjects, pickCursus, splitProjects, withAllSkills, type RawProjectUser } from "../profile";
-import type { Core, Me, Occupant, PeerGroup, Peer, Profile, Suggestion, UpcomingItem } from "../types";
+import type { Core, Me, Occupant, PeerGroup, Peer, Person, Profile, UpcomingItem } from "../types";
 
 type RawImage = { link?: string | null; versions?: { small?: string; medium?: string } } | null;
 type RawCursusUser = {
@@ -141,9 +141,9 @@ export function toProfile(user: unknown, cursusSkillNames: string[] = []): Profi
   };
 }
 
-/** Search results: login and name only. */
-export function toSuggestions(raw: unknown[]): Suggestion[] {
-  return (raw as RawUser[]).map((u) => ({ login: u.login, fullName: fullName(u) }));
+/** The campus directory: login, name and small photo for each student. */
+export function toSuggestions(raw: unknown[]): Person[] {
+  return (raw as RawUser[]).map((u) => ({ login: u.login, fullName: fullName(u), photo: photo(u.image, "small") }));
 }
 
 const EXAM = /\bexam\b/i;

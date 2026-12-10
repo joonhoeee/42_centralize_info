@@ -74,6 +74,8 @@ export type Profile = {
 };
 /** One line of the search drop-down. */
 export type Suggestion = { login: string; fullName: string };
+/** One student in the campus directory: what search needs, plus the photo the leaderboard shows. */
+export type Person = Suggestion & { photo: string | null };
 /** `stale` means 42 could not be reached and this is the last good answer; `staleReason` says why. */
 export type Envelope<T> = { data: T; fetchedAt: number; stale: boolean; staleReason?: ErrorKind };
 export type ErrorKind = "secret" | "notfound" | "ratelimit" | "upstream" | "network" | "session" | "refused";

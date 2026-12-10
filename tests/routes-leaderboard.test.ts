@@ -3,6 +3,7 @@ import type { ScoreStore } from "@/lib/games/store";
 
 const session = vi.hoisted(() => ({ value: { userId: 101, login: "alice" } as { userId: number; login: string } | null }));
 const db = vi.hoisted(() => ({ store: null as unknown }));
+vi.mock("@/lib/ft/sources", () => ({ loadPhotos: async () => new Map([["bob", "/p/bob"]]) }));
 vi.mock("@/lib/session", () => ({ requireSession: async () => session.value }));
 vi.mock("@/lib/games/store", () => ({ scoreStore: () => db.store }));
 
@@ -54,7 +55,7 @@ test("a posted score goes on today's board under the session's login, whatever t
     puzzle: 1000,
     today: 1000,
     title: "Puzzle #1000",
-    entries: [{ rank: 1, login: "alice", label: "3/6", hard: false, mine: true }],
+    entries: [{ rank: 1, login: "alice", photo: null, label: "3/6", hard: false, mine: true }],
   });
 });
 
@@ -64,8 +65,8 @@ test("the board is ranked and marks only the reader's own row", async () => {
   await post({ text: "Wordle 1,000 2/6*" });
   const board = await (await get("game=wordle&puzzle=1000")).json();
   expect(board.entries).toEqual([
-    { rank: 1, login: "bob", label: "2/6", hard: true, mine: true },
-    { rank: 2, login: "alice", label: "4/6", hard: false, mine: false },
+    { rank: 1, login: "bob", photo: "/p/bob", label: "2/6", hard: true, mine: true },
+    { rank: 2, login: "alice", photo: null, label: "4/6", hard: false, mine: false },
   ]);
 });
 

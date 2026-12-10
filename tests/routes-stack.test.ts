@@ -3,6 +3,7 @@ import { weekOf } from "@/lib/stack/rules";
 
 const session = vi.hoisted(() => ({ value: { userId: 101, login: "alice" } as { userId: number; login: string } | null }));
 const db = vi.hoisted(() => ({ store: null as unknown }));
+vi.mock("@/lib/ft/sources", () => ({ loadPhotos: async () => new Map([["bob", "/p/bob"]]) }));
 vi.mock("@/lib/session", () => ({ requireSession: async () => session.value }));
 vi.mock("@/lib/stack/store", () => ({ stackStore: () => db.store }));
 vi.mock("@/lib/games/store", () => ({ scoreStore: () => null }));
@@ -88,10 +89,10 @@ test("the board: this week's best scores, highest first, ties sharing a rank, th
     today: WEEK,
     title: "Week of 7 Dec",
     entries: [
-      { rank: 1, login: "bob", label: "1,500 pts", hard: false, mine: false },
-      { rank: 2, login: "alice", label: "700 pts", hard: false, mine: true },
-      { rank: 2, login: "cara", label: "700 pts", hard: false, mine: false },
-      { rank: 4, login: "dan", label: "100 pts", hard: false, mine: false },
+      { rank: 1, login: "bob", photo: "/p/bob", label: "1,500 pts", hard: false, mine: false },
+      { rank: 2, login: "alice", photo: null, label: "700 pts", hard: false, mine: true },
+      { rank: 2, login: "cara", photo: null, label: "700 pts", hard: false, mine: false },
+      { rank: 4, login: "dan", photo: null, label: "100 pts", hard: false, mine: false },
     ],
   });
 });

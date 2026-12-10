@@ -24,7 +24,7 @@ function GameTitle({ game, label }: { game: BoardGame; label: string }) {
   );
 }
 
-/** One game's board for one puzzle (or one week of 42 Stack): rank, who, score. */
+/** One game's board for one puzzle (or one week of 42 Stack): rank, who (their profile picture), score. */
 export function BoardTable({ board }: { board: Board }) {
   if (board.game === "chess" && !board.entries.length) return <p className="muted">Nobody has played a rated game yet.</p>;
   if (board.puzzle === null) return <p className="muted">Nobody has posted a score for this game yet.</p>;
@@ -45,8 +45,8 @@ export function BoardTable({ board }: { board: Board }) {
               <span className="board-rank" data-medal={medal(e.rank)}>
                 {e.rank}
               </span>
-              <Link href={`/u/${e.login}`} className="board-name">
-                {e.login}
+              <Link href={`/u/${e.login}`} className="board-pic" title={e.login} aria-label={e.login}>
+                <Avatar photo={e.photo} login={e.login} size={28} />
               </Link>
               {e.mine && <span className="sr-only">(you)</span>}
               {e.hard && <span className="tag">hard</span>}
@@ -78,9 +78,8 @@ function Podium({ entries }: { entries: BoardEntry[] }) {
               <span className="sr-only">Rank </span>
               {e.rank}
             </span>
-            <Avatar photo={null} login={e.login} size={e.rank === 1 ? 48 : 36} />
-            <Link href={`/u/${e.login}`} className="podium-name" title={e.login}>
-              {e.login}
+            <Link href={`/u/${e.login}`} className="podium-pic" title={e.login} aria-label={e.login}>
+              <Avatar photo={e.photo} login={e.login} size={e.rank === 1 ? 56 : 44} />
             </Link>
             {e.mine && <span className="podium-you">you</span>}
             <span className="podium-score">{score}</span>

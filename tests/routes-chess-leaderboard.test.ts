@@ -4,6 +4,7 @@ import { memoryChessStore } from "./fixtures/chess-memory-store";
 
 const session = vi.hoisted(() => ({ value: { userId: 101, login: "alice" } as { userId: number; login: string } | null }));
 const db = vi.hoisted(() => ({ store: null as unknown }));
+vi.mock("@/lib/ft/sources", () => ({ loadPhotos: async () => new Map([["bob", "/p/bob"]]) }));
 vi.mock("@/lib/session", () => ({ requireSession: async () => session.value }));
 vi.mock("@/lib/chess/store", async (orig) => ({ ...(await orig<object>()), chessStore: () => db.store }));
 vi.mock("@/lib/games/store", () => ({ scoreStore: () => null }));
@@ -36,10 +37,10 @@ test("chess board: established first, provisional after, with W–D–L", async 
     today: null,
     title: "Ratings",
     entries: [
-      { rank: 1, login: "bob", label: "1300 · 20 games · 12–0–8", hard: false, mine: false },
-      { rank: 2, login: "alice", label: "1216 · 14 games · 8–2–4", hard: false, mine: true },
-      { rank: 2, login: "carol", label: "1216 · 10 games · 5–0–5", hard: false, mine: false },
-      { rank: 4, login: "new", label: "1400? · 3 games · 3–0–0", hard: false, mine: false },
+      { rank: 1, login: "bob", photo: "/p/bob", label: "1300 · 20 games · 12–0–8", hard: false, mine: false },
+      { rank: 2, login: "alice", photo: null, label: "1216 · 14 games · 8–2–4", hard: false, mine: true },
+      { rank: 2, login: "carol", photo: null, label: "1216 · 10 games · 5–0–5", hard: false, mine: false },
+      { rank: 4, login: "new", photo: null, label: "1400? · 3 games · 3–0–0", hard: false, mine: false },
     ],
   });
 });
