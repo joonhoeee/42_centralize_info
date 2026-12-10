@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { LAST_MILESTONE, PACES, paceStatus, type Pace, type PaceSetting, type PaceStatus } from "@/lib/pace";
 import { formatDay, klDay } from "@/lib/time";
@@ -200,15 +199,11 @@ export function StatusStrip({ person, editable, now, children }: Props) {
   const status = core && setting ? paceStatus(setting, core, finished, new Date(now)) : null;
   const asking = editable && core !== null && setting === null;
 
-  const who = person && (editable ? (
-    <Link href={`/u/${person.login}`} className="me" title="Open my profile">
-      <PersonSummary person={person} />
-    </Link>
-  ) : (
+  const who = person && (
     <div className="me">
-      <PersonSummary person={person} />
+      <PersonSummary person={person} profileHref={editable ? `/u/${person.login}` : undefined} />
     </div>
-  ));
+  );
 
   return (
     <section className="strip wide">

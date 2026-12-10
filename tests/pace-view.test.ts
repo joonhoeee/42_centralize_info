@@ -8,6 +8,10 @@ import { klDay } from "@/lib/time";
 import { agendaParts } from "@/lib/view";
 import type { FinishedProject, UpcomingItem } from "@/lib/types";
 
+vi.mock("next/link", () => ({
+  default: ({ href, children, ...rest }: { href: string; children: unknown }) => createElement("a", { href, ...rest }, children as never),
+}));
+
 const core = { beginAt: "2026-07-27T00:42:00.000Z", ended: false };
 const now = new Date("2026-12-08T04:00:00.000Z");
 const pass = (name: string, date: string): FinishedProject => ({ name, mark: 100, passed: true, markedAt: `${date}T03:00:00.000Z` });
@@ -67,4 +71,19 @@ test("the student summary no longer shows a black hole date", () => {
   const out = renderToStaticMarkup(createElement(PersonSummary, { person: { login: "alice", fullName: "Alice Tan", photo: null, level: 3.05, grade: "Cadet", inProgress: [], evalPoints: 1, wallet: 2 } }));
   expect(out.toLowerCase()).not.toContain("blackhole");
   expect(out).toContain("Level 3.05");
+});
+
+const bob = { login: "bob", fullName: "Bob Lee", photo: null, level: 3, grade: "Cadet", inProgress: [{ name: "minishell", slug: "42cursus-minishell" }, { name: "cub3d" }], evalPoints: 1, wallet: 2 };
+
+test("in-progress projects link to the person's intra page, and a project with no slug stays plain", () => {
+  const out = renderToStaticMarkup(createElement(PersonSummary, { person: bob }));
+  expect(out).toContain('href="https://projects.intra.42.fr/42cursus-minishell/bob"');
+  expect(out).toContain("</a>, cub3d in progress · ");
+});
+
+test("with a profile link, the photo and name open the profile and no link is nested inside another", () => {
+  const out = renderToStaticMarkup(createElement(PersonSummary, { person: bob, profileHref: "/u/bob" }));
+  expect(out.match(/href="\/u\/bob"/g)).toHaveLength(2);
+  expect(out).toContain('title="Open my profile"');
+  expect(/<a[^>]*>(?:(?!<\/a>)[\s\S])*<a/.test(out)).toBe(false);
 });

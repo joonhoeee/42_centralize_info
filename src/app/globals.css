@@ -144,7 +144,8 @@ button.link:hover { color: var(--text); }
 .avatar { border-radius: 50%; object-fit: cover; flex: none; background: var(--seat); }
 .avatar.initials { display: inline-flex; align-items: center; justify-content: center; font-weight: 600; color: #fff; }
 .name { font-size: var(--fs-t); font-weight: 600; line-height: 1.2; }
-a.me:hover .name { text-decoration: underline; text-underline-offset: 3px; }
+.me a { text-decoration: none; }
+.me a:hover .name, .me a:focus-visible .name { text-decoration: underline; text-underline-offset: 3px; }
 .login { font-size: var(--fs-s); color: var(--muted); }
 
 /* Upcoming */
