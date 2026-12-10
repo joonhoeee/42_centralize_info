@@ -8,6 +8,8 @@ import type { Attempt, CatalogueProject } from "./roadmap";
 type RawSession = { campus_id?: number | null; cursus_id?: number | null; solo?: boolean; max_people?: number | null; estimate_time?: string | null; is_subscriptable?: boolean };
 type RawProject = { id: number; slug: string; name: string; project_sessions?: RawSession[] };
 
+const SLUG_BATCH = 6;
+
 const hours = (estimate: string | null | undefined) => {
   const m = /^(\d+)\s*hours?$/.exec(estimate ?? "");
   return m ? Number(m[1]) : null;
@@ -30,7 +32,12 @@ function pickSession(sessions: RawSession[] = []): RawSession | undefined {
 export async function loadCatalogue(): Promise<CatalogueProject[]> {
   const env = await cached("projects:catalogue", ONE_DAY, async () => {
     const slugs = RANKS.flatMap((r) => r.entries.flatMap((e) => e.slugs));
-    const mapped = await ft.getAll<RawProject>("/projects", { "filter[slug]": slugs.join(",") });
+    // Each project comes with every session 42 ever ran (~95 KB each): all at once takes longer than the
+    // client's 10 s timeout, so ask a few at a time.
+    const mapped: RawProject[] = [];
+    for (let i = 0; i < slugs.length; i += SLUG_BATCH) {
+      mapped.push(...(await ft.getAll<RawProject>("/projects", { "filter[slug]": slugs.slice(i, i + SLUG_BATCH).join(",") })));
+    }
     const kl = await ft.getAll<RawSession & { project: { id: number; slug: string; name: string } }>("/project_sessions", {
       "filter[campus_id]": String(CAMPUS_KL),
       "filter[cursus_id]": String(CURSUS_42),

@@ -651,6 +651,29 @@ html[data-bg="cluster"] body { background: var(--pat-cluster); background-size: 
 html[data-bg="hole"] body { background: var(--pat-hole); background-attachment: fixed; }
 html[data-bg="photo"] body { background: linear-gradient(var(--wash), var(--wash)), var(--bg-photo) center / cover no-repeat, var(--bg); background-attachment: fixed; }
 
+/* Projects: the 42cursus rank roadmap. Layout only; the look gets its own design pass. */
+.pj-head p { margin: 0; }
+.pj-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin: 8px 0 12px; }
+.pj-bar i { display: block; height: 100%; background: var(--teal); }
+.pj-rank { display: grid; grid-template-columns: 80px 1fr; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.pj-rank h3 { margin: 0; font-size: var(--fs-s); font-weight: 600; }
+.pj-rank[data-current] h3 { color: var(--accent); }
+.pj-rank[data-locked] { opacity: 0.55; }
+.pj-chips, .pj-group { display: flex; flex-wrap: wrap; gap: 6px; }
+.pj-group { padding: 2px; border: 1px dashed var(--line); border-radius: 999px; }
+.pj-chip { font: inherit; font-size: var(--fs-s); border-radius: 999px; padding: 3px 10px; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; }
+.pj-chip[data-state="passed"] { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 16%, transparent); }
+.pj-chip[data-state="failed"] { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 16%, transparent); }
+.pj-chip[data-state="in_progress"], .pj-chip[data-state="waiting_for_defense"] { border-color: var(--future); background: color-mix(in srgb, var(--future) 16%, transparent); }
+.pj-chip[data-state="waiting_for_defense"] { border-style: dotted; }
+.pj-chip[data-state="available"] { border: 1.5px dashed var(--accent); }
+.pj-chip[aria-expanded="true"] { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pj-panel { border: 1px solid var(--accent); border-radius: 8px; padding: 8px 12px; margin: 4px 0 8px; }
+.pj-panel h3 { margin: 0 0 4px; font-size: var(--fs-b); }
+.pj-panel p { margin: 2px 0; }
+.pj-actions { margin-top: 6px !important; }
+@media (max-width: 520px) { .pj-rank { grid-template-columns: 1fr; gap: 4px; } }
+
 /* On a busy background the page's open sections sit on frosted panels so text stays readable. */
 html[data-busy] .site-head { background: var(--panel); border-bottom-color: transparent; border-radius: 0 0 12px 12px; backdrop-filter: blur(12px) saturate(1.1); }
 html[data-busy] .links,

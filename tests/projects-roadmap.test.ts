@@ -69,10 +69,12 @@ test("failed is retriable only once retriableAt <= now", () => {
   expect(find(ready, "libft").retriable).toBe(true);
 });
 
-test("map slugs missing from the catalogue are skipped; catalogue projects missing from the map go to other", () => {
+test("map slugs missing from the catalogue are skipped; other lists only unmapped 42cursus projects the student attempted", () => {
   const r = build([]);
   expect(r.ranks[1].entries).toHaveLength(3);
-  expect(r.other.map((p) => p.slug)).toEqual(["libasm"]);
+  expect(r.other).toEqual([]);
+  expect(build([attempt(9, "in_progress")]).other.map((p) => [p.slug, p.state])).toEqual([["libasm", "in_progress"]]);
+  expect(build([attempt(9, "finished", true, { cursusIds: [3] })]).other).toEqual([]);
 });
 
 test("currentRank is the highest unlocked rank; passed/total count projects in the map that KL runs (a group counts as one)", () => {

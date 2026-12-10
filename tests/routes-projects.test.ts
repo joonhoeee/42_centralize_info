@@ -45,7 +45,10 @@ test("signed out → 401", async () => {
 
 test("returns roadmap for a 42cursus student", async () => {
   ft.get.mockResolvedValue(
-    user([cursusUser(21, "42cursus"), cursusUser(9, "C Piscine")], [pu(1314, "42cursus-libft", "finished", true, [21]), pu(77, "c-00", "finished", true, [9])]),
+    user(
+      [cursusUser(21, "42cursus"), cursusUser(9, "C Piscine")],
+      [pu(1314, "42cursus-libft", "finished", true, [21]), pu(1330, "libasm", "in_progress", null, [21]), pu(77, "c-00", "finished", true, [9])],
+    ),
   );
   const res = await GET();
   expect(res.status).toBe(200);
@@ -78,6 +81,16 @@ test("42 error after a good fetch → stale envelope with the last good data", a
   } finally {
     vi.useRealTimers();
   }
+});
+
+test("fetches the catalogue in batches of at most 6 slugs, covering every slug in the rank map", async () => {
+  const { RANKS } = await import("@/lib/projects/ranks");
+  ft.get.mockResolvedValue(user([cursusUser(21, "42cursus")], []));
+  await GET();
+  const batches = ft.getAll.mock.calls.filter(([path]) => path === "/projects").map(([, params]) => (params["filter[slug]"] as string).split(","));
+  expect(batches.length).toBeGreaterThan(1);
+  for (const b of batches) expect(b.length).toBeLessThanOrEqual(6);
+  expect(batches.flat().sort()).toEqual(RANKS.flatMap((r) => r.entries.flatMap((e) => e.slugs)).sort());
 });
 
 test("toAttempts maps 42's projects_users fields", () => {

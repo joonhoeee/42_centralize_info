@@ -126,7 +126,10 @@ export function buildRoadmap(input: {
     ranks.push({ rank: rank.rank, unlocked: open, entries });
     unlocked = open && allPassed;
   }
-  const other = catalogue.filter((p) => !mapped.has(p.slug)).map((p) => toProject(p, latest.get(p.id), true, now));
+  // Only what the student actually attempted in this cursus: 42's list also holds piscines, internships and retired
+  // projects, and with no unlock rule for them a bare chip would wrongly read "can register".
+  const inCursus = newest(input.attempts.filter((a) => a.cursusIds.includes(cursus.id)));
+  const other = catalogue.filter((p) => !mapped.has(p.slug) && inCursus.has(p.id)).map((p) => toProject(p, inCursus.get(p.id), true, now));
   return { cursusId: cursus.id, cursusName: cursus.name, level: cursus.level, blackholedAt: cursus.blackholedAt, currentRank, passed, total, ranks, other };
 }
 
