@@ -251,11 +251,51 @@ ul.matches { max-height: 340px; overflow-y: auto; scroll-margin: 12px; }
 .board { list-style: none; margin: 0; padding: 0; }
 .board li { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 6px; }
 .board li + li { border-top: 1px solid var(--line); }
-.board-rank { width: 2ch; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.board-rank { flex: none; min-width: 2.6ch; text-align: right; font: 500 var(--fs-s)/1.6 var(--font-num); color: var(--muted); font-variant-numeric: tabular-nums; }
+/* Only reached on a tie (a fourth student sharing third place): the rank wears the same metal as the plinths. */
+.board-rank[data-medal] { padding: 0 4px; border-radius: 4px; text-align: center; color: var(--screen); background: var(--metal); }
+.board-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .board-score { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .board-mine { background: color-mix(in srgb, var(--accent) 12%, transparent); font-weight: 600; }
 .board-pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 8px; }
 .board-note { margin: 10px 0 0; font-size: 13px; }
+
+/*
+ * The top three stand on a small night-cluster screen, the same deep ink as the games, on plinths cut like
+ * 42 Stack keycaps: brass, steel and copper, tallest in the middle. The rank is printed on the plinth, so
+ * the order reads without the colours. Amber stays "you", as in the games: a ring round your avatar.
+ */
+[data-medal="gold"] { --metal: var(--g-gold); }
+[data-medal="silver"] { --metal: var(--g-silver); }
+[data-medal="bronze"] { --metal: var(--g-bronze); }
+.podium { list-style: none; margin: 0 0 10px; padding: 16px 10px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; align-items: end; border-radius: 12px; background: var(--screen); box-shadow: inset 0 0 0 1px var(--screen-line); color: var(--screen-ink); overflow: hidden; }
+.podium-spot { --rise: 30px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; text-align: center; line-height: 1.25; }
+.podium-spot[data-slot="1"] { grid-column: 2; grid-row: 1; }
+.podium-spot[data-slot="2"] { grid-column: 1; grid-row: 1; }
+.podium-spot[data-slot="3"] { grid-column: 3; grid-row: 1; }
+.podium-spot[data-medal="gold"] { --rise: 56px; }
+.podium-spot[data-medal="silver"] { --rise: 40px; }
+.podium-spot .avatar { margin-bottom: 4px; }
+.podium-spot[data-mine] .avatar { box-shadow: 0 0 0 2px var(--screen), 0 0 0 4px var(--g-amber); }
+.podium-name { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-s); font-weight: 600; text-decoration: none; }
+.podium-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+.podium :focus-visible { outline-color: var(--g-teal); }
+.podium-you { font-size: 12px; font-weight: 600; color: var(--g-amber); }
+.podium-score { font: 500 var(--fs-s)/1.3 var(--font-num); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.podium-more { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 6px; white-space: nowrap; font-size: 12px; color: var(--screen-muted); }
+.podium-more .tag { border-color: var(--screen-line); color: var(--screen-ink); }
+/* First place (or everyone tied for it) gets the larger avatar and name. */
+.podium-spot[data-medal="gold"] .podium-name { font-size: var(--fs-b); }
+.podium-spot[data-medal="gold"] .podium-score { font-weight: 600; }
+/* The plinth comes last on screen but first in the markup, so the rank is read before the name. */
+.podium-plinth { order: 9; align-self: stretch; height: var(--rise); margin-top: 8px; display: flex; align-items: flex-start; justify-content: center; padding-top: 4px; border-radius: 6px 6px 0 0; background: var(--metal, var(--screen-line)); color: var(--screen); font: 600 var(--fs-t)/1 var(--font-num); box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.45), inset 2px 0 0 rgb(255 255 255 / 0.15), inset -2px 0 0 rgb(0 0 0 / 0.12); transform-origin: bottom; }
+.podium-spot[data-medal="gold"] .podium-plinth { font-size: var(--fs-d); padding-top: 6px; }
+/* The one moment of motion: the plinths rise once when a board loads, third first and first last. */
+@keyframes plinth-rise { from { transform: scaleY(0); } }
+.podium-plinth { animation: plinth-rise 420ms cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards; }
+.podium-spot[data-slot="2"] .podium-plinth { animation-delay: 70ms; }
+.podium-spot[data-slot="1"] .podium-plinth { animation-delay: 140ms; }
+@media (prefers-reduced-motion: reduce) { .podium-plinth { animation: none; } }
 
 /*
  * Games. Each one is played on a "night cluster" screen: deep blue-ink in both themes, so the pieces read
@@ -270,6 +310,10 @@ ul.matches { max-height: 340px; overflow-y: auto; scroll-margin: 12px; }
   --g-teal: #3cc7bb;
   --g-hole: #9a74ff;
   --g-amber: #f4b740;
+  /* Leaderboard plinths: kept clear of amber, which means "you". */
+  --g-gold: #e6cf73;
+  --g-silver: #c3cdd9;
+  --g-bronze: #cf8d5c;
 }
 .game-page { padding-top: 24px; }
 .well-wrap { position: relative; padding: 10px; border-radius: 14px; background: var(--screen); box-shadow: inset 0 0 0 1px var(--screen-line), 0 18px 40px -24px rgb(15 26 42 / 0.7); }

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import type { Board } from "@/app/api/leaderboard/route";
+import type { Board, BoardEntry } from "@/app/api/leaderboard/route";
+import { Avatar } from "@/components/Avatar";
 import { BOARDS, OWN_GAMES, type BoardGame } from "@/lib/games/boards";
 import { readClipboard } from "@/lib/games/clipboard";
 import { GAMES, MAX_TEXT, type Game } from "@/lib/games/parse";
@@ -16,16 +17,68 @@ export function BoardTable({ board }: { board: Board }) {
     if (OWN_GAMES[board.game]) return <p className="muted">{current ? "Nobody has played this week yet." : "Nobody played that week."}</p>;
     return <p className="muted">{current ? "Nobody has posted today yet." : "Nobody posted for this puzzle."}</p>;
   }
+  const top = board.entries.slice(0, 3);
+  const rest = board.entries.slice(3);
   return (
-    <ol className="board">
-      {board.entries.map((e) => (
-        <li key={e.login} className={e.mine ? "board-mine" : undefined}>
-          <span className="board-rank">{e.rank}</span>
-          <Link href={`/u/${e.login}`}>{e.login}</Link>
-          {e.hard && <span className="tag">hard</span>}
-          <span className="board-score">{e.label}</span>
-        </li>
-      ))}
+    <>
+      <Podium entries={top} />
+      {rest.length > 0 && (
+        <ol className="board" aria-label="Everyone else">
+          {rest.map((e) => (
+            <li key={e.login} className={e.mine ? "board-mine" : undefined}>
+              <span className="board-rank" data-medal={medal(e.rank)}>
+                {e.rank}
+              </span>
+              <Link href={`/u/${e.login}`} className="board-name">
+                {e.login}
+              </Link>
+              {e.mine && <span className="sr-only">(you)</span>}
+              {e.hard && <span className="tag">hard</span>}
+              <span className="board-score">{e.label}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </>
+  );
+}
+
+/** Gold, silver or bronze for ranks 1 to 3. Ties share a rank, so two students can share a medal. */
+const medal = (rank: number) => (rank <= 3 ? (["gold", "silver", "bronze"] as const)[rank - 1] : undefined);
+
+/**
+ * The first three on a night-cluster screen, standing on keycap plinths: second on the left, first in the
+ * middle, third on the right. The list itself stays in rank order, so screen readers and Tab go 1, 2, 3.
+ * Long scores (chess) are split at their dots: the first part is the number, the rest quieter pieces that wrap whole.
+ */
+function Podium({ entries }: { entries: BoardEntry[] }) {
+  return (
+    <ol className="podium" aria-label="Top three">
+      {entries.map((e, i) => {
+        const [score, ...more] = e.label.split(" · ");
+        return (
+          <li key={e.login} className="podium-spot" data-slot={i + 1} data-medal={medal(e.rank)} data-mine={e.mine || undefined}>
+            <span className="podium-plinth">
+              <span className="sr-only">Rank </span>
+              {e.rank}
+            </span>
+            <Avatar photo={null} login={e.login} size={e.rank === 1 ? 48 : 36} />
+            <Link href={`/u/${e.login}`} className="podium-name" title={e.login}>
+              {e.login}
+            </Link>
+            {e.mine && <span className="podium-you">you</span>}
+            <span className="podium-score">{score}</span>
+            {(more.length > 0 || e.hard) && (
+              <span className="podium-more">
+                {more.map((part) => (
+                  <span key={part}>{part}</span>
+                ))}
+                {e.hard && <span className="tag">hard</span>}
+              </span>
+            )}
+          </li>
+        );
+      })}
     </ol>
   );
 }
