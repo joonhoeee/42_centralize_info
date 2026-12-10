@@ -4,7 +4,7 @@
 .chess-choice h1, .chess-lobbies h1 { margin: 0; font-size: var(--fs-t); }
 .chess-options { display: flex; flex-wrap: wrap; gap: 10px; }
 .chess-options button { font-size: 17px; padding: 14px 22px; min-width: 150px; }
-.chess-credit { font-size: var(--fs-s); margin: 0; }
+.chess-credit { font-size: var(--fs-s); margin: 0; justify-self: start; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; }
 
 .chess-game { display: grid; grid-template-columns: minmax(0, min(560px, calc(100dvh - 190px))) minmax(220px, 1fr); gap: 20px; align-items: start; }
 .chess-board-col { display: grid; gap: 8px; min-width: 0; }
