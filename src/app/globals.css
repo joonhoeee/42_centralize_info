@@ -528,6 +528,8 @@ ul.matches { max-height: 340px; overflow-y: auto; scroll-margin: 12px; }
 
 .ptiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 4px; list-style: none; margin: 0; padding: 0; }
 .ptile { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 8px; padding: 6px 8px 7px; border-radius: 4px; background: var(--surface); font-size: var(--fs-s); line-height: 1.25; }
+.project-link { color: inherit; text-decoration: none; }
+.project-link:hover, .project-link:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
 .ptile-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .ptile-mark { font-family: var(--font-num); font-size: 12px; color: var(--muted); }
 .ptile.pass .ptile-mark { color: var(--text); }
