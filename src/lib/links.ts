@@ -6,4 +6,6 @@ export const QUICK_LINKS: QuickLink[] = [
   { label: "Wordle", href: "https://www.nytimes.com/games/wordle/index.html", group: "games" },
   { label: "Krillion", href: "https://krillion.io/", group: "games" },
   { label: "Contexto", href: "https://contexto.me/en/", group: "games" },
+  { label: "Connections", href: "https://www.nytimes.com/games/connections", group: "games" },
+  { label: "Poopdle", href: "https://www.poopdle.games/", group: "games" },
 ];

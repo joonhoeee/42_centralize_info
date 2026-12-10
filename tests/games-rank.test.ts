@@ -48,3 +48,23 @@ test("Krillion and Contexto count on from the earliest post on record; with none
   expect(todaysPuzzle("contexto", Date.UTC(2026, 11, 11, 3), anchor)).toBe(60);
   expect(todaysPuzzle("krillion", Date.UTC(2026, 11, 8, 10), null)).toBeNull();
 });
+
+test("Connections: solved by fewest mistakes, then fails by most groups found", () => {
+  const rows = [
+    row("connections", "fail1", 4, { solved: false, hints: 1 }),
+    row("connections", "two", 2, { hints: 4 }),
+    row("connections", "fail3", 4, { solved: false, hints: 3 }),
+    row("connections", "clean", 0, { hints: 4 }),
+  ];
+  expect(order(rank("connections", rows))).toEqual(["1:clean", "2:two", "3:fail3", "4:fail1"]);
+  expect(scoreLabel({ game: "connections", puzzle: 1, solved: true, value: 0, hints: 4, hard: false })).toBe("perfect");
+  expect(scoreLabel({ game: "connections", puzzle: 1, solved: false, value: 4, hints: 2, hard: false })).toBe("failed, 2/4 groups");
+});
+test("Poopdle: fewer steps, then fewer hints", () => {
+  const rows = [row("poopdle", "long", 9), row("poopdle", "hinted", 5, { hints: 1 }), row("poopdle", "par", 5)];
+  expect(order(rank("poopdle", rows))).toEqual(["1:par", "2:hinted", "3:long"]);
+  expect(scoreLabel({ game: "poopdle", puzzle: 1, solved: true, value: 5, hints: 1, hard: false })).toBe("5 steps, 1 hint");
+});
+test("Connections follows the calendar: #1 was 12 June 2023", () => {
+  expect(todaysPuzzle("connections", Date.UTC(2023, 5, 12, 4), null)).toBe(1);
+});

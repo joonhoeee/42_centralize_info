@@ -3,12 +3,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { QuickLinks } from "@/components/QuickLinks";
 import { QUICK_LINKS } from "@/lib/links";
 
-test("the list: intra first, then the three games, with the agreed addresses", () => {
+test("the list: intra first, then the five games, with the agreed addresses", () => {
   expect(QUICK_LINKS).toEqual([
     { label: "Intra", href: "https://profile.intra.42.fr/", group: "main" },
     { label: "Wordle", href: "https://www.nytimes.com/games/wordle/index.html", group: "games" },
     { label: "Krillion", href: "https://krillion.io/", group: "games" },
     { label: "Contexto", href: "https://contexto.me/en/", group: "games" },
+    { label: "Connections", href: "https://www.nytimes.com/games/connections", group: "games" },
+    { label: "Poopdle", href: "https://www.poopdle.games/", group: "games" },
   ]);
 });
 
@@ -39,4 +41,6 @@ test("a labelled nav, with the Games heading between Intra and Wordle", () => {
   expect(out.indexOf("Games")).toBeLessThan(out.indexOf("Wordle"));
   expect(out.indexOf("Wordle")).toBeLessThan(out.indexOf("Krillion"));
   expect(out.indexOf("Krillion")).toBeLessThan(out.indexOf("Contexto"));
+  expect(out.indexOf("Contexto")).toBeLessThan(out.indexOf("Connections"));
+  expect(out.indexOf("Connections")).toBeLessThan(out.indexOf("Poopdle"));
 });

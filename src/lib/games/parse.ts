@@ -1,25 +1,29 @@
 // Reads the "share" text each game copies when you finish, and nothing else.
 // The shapes were read from the games' own code in December 2026; if a game changes its text, change it here.
 
-export type Game = "wordle" | "krillion" | "contexto";
+export type Game = "wordle" | "krillion" | "contexto" | "connections" | "poopdle";
 export const GAMES: { id: Game; label: string }[] = [
   { id: "wordle", label: "Wordle" },
   { id: "krillion", label: "Krillion" },
   { id: "contexto", label: "Contexto" },
+  { id: "connections", label: "Connections" },
+  { id: "poopdle", label: "Poopdle" },
 ];
 export function isGame(value: unknown): value is Game {
   return GAMES.some((g) => g.id === value);
 }
 
 /**
- * One result. `value` is guesses for Wordle and Contexto and points for Krillion.
- * A failed Wordle is 6 guesses unsolved; a Contexto that was given up is unsolved.
+ * One result. `value` is guesses for Wordle and Contexto, points for Krillion, mistakes for Connections
+ * and steps for Poopdle; `hints` is hints for Contexto and Poopdle and, for Connections, the groups found.
+ * A failed Wordle is 6 guesses unsolved; a Contexto that was given up is unsolved; a Connections with
+ * four mistakes is unsolved.
  */
 export type Score = { game: Game; puzzle: number; solved: boolean; value: number; hints: number; hard: boolean };
 export type ScoreRow = Score & { login: string; postedAt: number };
 
 export const MAX_TEXT = 500;
-const NOT_A_SHARE = "That doesn't look like a share text from Wordle, Krillion or Contexto. Use the game's Share button and paste what it copies.";
+const NOT_A_SHARE = "That doesn't look like a share text from Wordle, Krillion, Contexto, Connections or Poopdle. Use the game's Share button and paste what it copies.";
 
 const digits = (s: string) => Number(s.replace(/\D/g, ""));
 
@@ -62,8 +66,38 @@ export function parseShare(raw: string): { ok: true; score: Score } | { ok: fals
     };
   }
 
+  // Connections\nPuzzle #567\n🟨🟨🟨🟨\n🟩🟩🟦🟩\n...   one row of four squares per guess; a row of one colour is a group found.
+  const connections = /^Connections\s*\n\s*Puzzle #\s*(\d[\d,]*)/m.exec(text);
+  if (connections) {
+    const puzzle = digits(connections[1]);
+    const rows = text
+      .slice(connections.index + connections[0].length)
+      .split(/\r?\n/)
+      .map((line) => Array.from(line.trim()))
+      .filter((cells) => cells.length === 4 && cells.every((c) => CONNECTIONS_SQUARES.includes(c)));
+    const groups = rows.filter((cells) => cells.every((c) => c === cells[0])).length;
+    const mistakes = rows.length - groups;
+    if (puzzle < 1 || !rows.length || groups > 4 || mistakes > 4 || (groups < 4 && mistakes < 4)) return no("That Connections result isn't possible.");
+    return { ok: true, score: { game: "connections", puzzle, solved: groups === 4, value: mistakes, hints: groups, hard: false } };
+  }
+
+  // Poopdle #42 · SOLID · 🔥 3 · 💡×1\nSOOT → POOP · 5 steps (+1) · SOLID\n...     ("Poopdle Unlimited" is the practice mode)
+  if (/^Poopdle\b/m.test(text)) {
+    const head = /^Poopdle #(\d+)([^\n]*)/m.exec(text);
+    if (!head) return no("Only Poopdle's daily puzzle counts here, not unlimited games.");
+    const steps = /POOP\s*·\s*(\d+) steps?/.exec(text) ?? /POOP in (\d+) steps?/.exec(text);
+    if (!steps) return no("That Poopdle share text has no step count. Use the game's Share button and paste what it copies.");
+    const puzzle = Number(head[1]);
+    const value = Number(steps[1]);
+    if (puzzle < 1 || value < 1) return no("That Poopdle result isn't possible.");
+    const hints = Number(/💡\s*[×x]\s*(\d+)/.exec(head[2])?.[1] ?? 0);
+    return { ok: true, score: { game: "poopdle", puzzle, solved: true, value, hints, hard: false } };
+  }
+
   return no(NOT_A_SHARE);
 }
+
+const CONNECTIONS_SQUARES = ["🟨", "🟩", "🟦", "🟪"];
 
 const DAY_MS = 86_400_000;
 const CONTEXTO_EN_START = Date.UTC(2022, 8, 18); // English game #0 is 2022-09-18; the share date is start + puzzle days

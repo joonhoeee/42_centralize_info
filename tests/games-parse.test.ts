@@ -51,3 +51,18 @@ test("refused: empty, prose, impossible scores, and anything over 500 characters
   refused("I played contexto.me #812 and got it in 0 guesses.");
   expect(refused("Wordle 1,234 3/6" + "⬛".repeat(600))).toMatch(/long/i);
 });
+
+test("Connections: a clean solve, mistakes counted from mixed rows", () => {
+  expect(ok("Connections\nPuzzle #567\n🟨🟨🟨🟨\n🟩🟩🟩🟩\n🟦🟦🟦🟦\n🟪🟪🟪🟪")).toEqual({ game: "connections", puzzle: 567, solved: true, value: 0, hints: 4, hard: false });
+  expect(ok("Connections\r\nPuzzle #1,278\r\n🟨🟨🟩🟨\r\n🟨🟨🟨🟨\r\n🟦🟪🟦🟦\r\n🟩🟩🟩🟩\r\n🟦🟦🟦🟦\r\n🟪🟪🟪🟪")).toMatchObject({ puzzle: 1278, solved: true, value: 2 });
+});
+test("Connections: four mistakes is a fail, with the groups found kept", () => {
+  expect(ok("Connections\nPuzzle #567\n🟨🟨🟨🟨\n🟩🟦🟩🟩\n🟦🟩🟦🟦\n🟪🟦🟪🟪\n🟩🟪🟩🟩")).toEqual({ game: "connections", puzzle: 567, solved: false, value: 4, hints: 1, hard: false });
+  expect(refused("Connections\nPuzzle #567\n🟨🟨🟨🟨\n🟩🟦🟩🟩")).toMatch(/possible/);
+});
+test("Poopdle: the daily share text gives steps and hints", () => {
+  const share = "Poopdle #42 · Hard · 🔥 3 · 💡×2\nSOOT → POOP · 5 steps (+1) · SOLID\n💩 POOP in 5 steps (+1) · SOLID\n\n🟩🟩🟩🟩🟨\nSOLID · +1 extra · par 4\n\nhttps://www.poopdle.games/#game";
+  expect(ok(share)).toEqual({ game: "poopdle", puzzle: 42, solved: true, value: 5, hints: 2, hard: false });
+  expect(ok("Poopdle #7 · Easy\nPOOL → POOP · 1 steps · PERFECT")).toMatchObject({ puzzle: 7, value: 1, hints: 0 });
+  expect(refused("Poopdle Unlimited · 💡×1\nSOOT → POOP · 5 steps (+1) · SOLID")).toMatch(/daily/i);
+});

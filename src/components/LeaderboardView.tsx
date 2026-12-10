@@ -218,7 +218,7 @@ export function LeaderboardView() {
       <section className="card">
         <h2>Post your score</h2>
         <form className="paste" onSubmit={post}>
-          <p className="paste-how">Finish today&apos;s Wordle, Krillion or Contexto and press the game&apos;s Share button. Then:</p>
+          <p className="paste-how">Finish today&apos;s Wordle, Krillion, Contexto, Connections or Poopdle and press the game&apos;s Share button. Then:</p>
           <div className="paste-foot">
             <button type="button" className="primary" onClick={pasteAndPost} disabled={posting}>
               {posting ? "Posting…" : "Paste and post"}
