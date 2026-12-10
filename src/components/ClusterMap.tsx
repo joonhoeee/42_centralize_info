@@ -1,6 +1,8 @@
 "use client";
+/* eslint-disable @next/next/no-img-element */
 
-import { clustersOf, rowsOf, viewBoxOf } from "@/lib/floorplan";
+import { useRef, useState, type FocusEvent, type MouseEvent } from "react";
+import { FLOOR_VIEWBOX, clusterLabels, rowsOf, shapesOf } from "@/lib/floorplan";
 import { FLOORS, countByFloor, unmapped } from "@/lib/layout";
 import type { ApiError, Envelope, Floor, Occupant, Seat } from "@/lib/types";
 import { freeSeats, seatsWithOccupants, tileHue } from "@/lib/view";
@@ -14,7 +16,33 @@ type Props = {
   now: number;
 };
 
-function SeatShape({ floor, seat, occupants, mine }: { floor: Floor; seat: Seat; occupants: Occupant[]; mine: boolean }) {
+type Hover = { floor: string; host: string; people: Occupant[]; x: number; y: number };
+type ShowCard = (host: string, people: Occupant[], target: Element) => void;
+
+/** The card a taken seat shows on hover or focus: the photo when 42 lets the browser load it, else the initials. */
+export function SeatCard({ people, host, x, y }: { people: Occupant[]; host: string; x: number; y: number }) {
+  const [broken, setBroken] = useState(false);
+  const first = people[0];
+  return (
+    <div className="seat-card" style={{ left: x, top: y }} role="tooltip">
+      {first.photo && !broken ? (
+        <img className="seat-card-photo" src={first.photo} alt="" onError={() => setBroken(true)} />
+      ) : (
+        <span className="seat-card-photo seat-card-initials" style={{ background: `hsl(${tileHue(first.login)} 45% 42%)` }}>
+          {first.login.slice(0, 2)}
+        </span>
+      )}
+      <span className="seat-card-text">
+        {people.map((p) => (
+          <b key={p.login}>{p.login}</b>
+        ))}
+        <span className="muted">{host}</span>
+      </span>
+    </div>
+  );
+}
+
+function SeatShape({ floor, seat, occupants, mine, onShow, onHide }: { floor: Floor; seat: Seat; occupants: Occupant[]; mine: boolean; onShow: ShowCard; onHide: () => void }) {
   const { w, h } = floor.seat;
   // A tilted seat turns around its own centre.
   const cx = seat.x + w / 2;
@@ -31,7 +59,13 @@ function SeatShape({ floor, seat, occupants, mine }: { floor: Floor; seat: Seat;
   }
   return (
     <g transform={transform}>
-      <a href={`/u/${first.login}`}>
+      <a
+        href={`/u/${first.login}`}
+        onMouseEnter={(e: MouseEvent) => onShow(seat.host, occupants, e.currentTarget)}
+        onFocus={(e: FocusEvent) => onShow(seat.host, occupants, e.currentTarget)}
+        onMouseLeave={onHide}
+        onBlur={onHide}
+      >
         <title>{occupants.map((o) => o.login).join(", ") + ` · ${seat.host}`}</title>
         <rect {...box} className="seat taken" style={{ fill: `hsl(${tileHue(first.login)} 45% 42%)` }} />
         {/* The initials sit under the photo, so a photo that fails to load still shows who it is. */}
@@ -47,11 +81,55 @@ function SeatShape({ floor, seat, occupants, mine }: { floor: Floor; seat: Seat;
   );
 }
 
+/** The floor itself: open space, side rooms (hatched), stairs (treads), toilets and walls. */
+function Building({ floor }: { floor: Floor }) {
+  const b = shapesOf(floor);
+  return (
+    <g aria-hidden="true">
+      {b.floor.map((d, i) => (
+        <path key={i} className="floor-area" d={d} />
+      ))}
+      {b.rooms.map((d, i) => (
+        <path key={i} className="side-room" d={d} fill={`url(#hatch-${floor.id})`} />
+      ))}
+      {b.stairs.map((s, i) => (
+        <path key={i} className="stair" d={s.d} fill={`url(#treads-${floor.id})`} />
+      ))}
+      {b.toilets.map((t, i) => (
+        <g key={i}>
+          <path className="toilet" d={t.d} />
+          <text className="toilet-label" x={t.cx} y={t.cy} dominantBaseline="central">
+            WC
+          </text>
+        </g>
+      ))}
+      {b.walls.map((d, i) => (
+        <path key={i} className="wall" d={d} />
+      ))}
+      {b.labels.map((l) => (
+        <text key={l.text} className="place-label" x={l.x} y={l.y}>
+          {l.text}
+        </text>
+      ))}
+    </g>
+  );
+}
+
 export function ClusterMap({ env, error, me, now }: Props) {
   const occupants = env?.data ?? [];
   const counts = countByFloor(occupants);
   const offMap = unmapped(occupants);
   const secondsAgo = env ? Math.max(0, Math.round((now - env.fetchedAt) / 1000)) : 0;
+  const [hover, setHover] = useState<Hover | null>(null);
+  const cards = useRef(new Map<string, HTMLElement>());
+  const show = (floorId: string) => (host: string, people: Occupant[], target: Element) => {
+    const card = cards.current.get(floorId);
+    if (!card) return;
+    const seat = target.getBoundingClientRect();
+    const box = card.getBoundingClientRect();
+    setHover({ floor: floorId, host, people, x: seat.left + seat.width / 2 - box.left, y: seat.top - box.top });
+  };
+  const hide = () => setHover(null);
 
   return (
     <section className="card map">
@@ -64,31 +142,48 @@ export function ClusterMap({ env, error, me, now }: Props) {
           const free = freeSeats(floor, occupants);
           const total = floor.seats.length;
           return (
-            <section key={floor.id} className="floor-card">
+            <section
+              key={floor.id}
+              className="floor-card"
+              ref={(el) => {
+                if (el) cards.current.set(floor.id, el);
+              }}
+            >
               <h2 className="floor-name">
                 {floor.name}{" "}
                 <span className="floor-counts muted" title={`${total} seats, ${total - free} taken`}>{`${people} here, ${free} free`}</span>
               </h2>
-              <svg viewBox={viewBoxOf(floor).join(" ")} className="floor" role="img" aria-label={`Cluster map, ${floor.name}`}>
+              <svg viewBox={FLOOR_VIEWBOX.join(" ")} className="floor" role="img" aria-label={`Cluster map, ${floor.name}`}>
                 <defs>
                   <clipPath id={`seat-clip-${floor.id}`} clipPathUnits="objectBoundingBox">
                     <rect width="1" height="1" rx="0.22" ry={0.22 * (floor.seat.w / floor.seat.h)} />
                   </clipPath>
+                  <pattern id={`hatch-${floor.id}`} width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                    <line className="hatch" x1="0" y1="0" x2="0" y2="12" />
+                  </pattern>
+                  <pattern id={`treads-${floor.id}`} width="12" height="9" patternUnits="userSpaceOnUse">
+                    <line className="tread" x1="0" y1="0.5" x2="12" y2="0.5" />
+                  </pattern>
                 </defs>
-                {clustersOf(floor).map(({ name, box }) => (
-                  <g key={name} data-cluster={name}>
-                    <rect {...box} rx={18} className="room" />
-                    <path className="room-tab" d={`M${box.x + 22} ${box.y + 1}v-26a10 10 0 0 1 10-10h64a10 10 0 0 1 10 10v26`} />
-                    <text className="room-number" x={box.x + 64} y={box.y - 6}>
-                      {name}
-                    </text>
-                  </g>
+                <Building floor={floor} />
+                {clusterLabels(floor).map((c) => (
+                  <text key={c.name} className="cluster-label" x={c.x} y={-12}>
+                    {c.name}
+                  </text>
                 ))}
                 {rowsOf(floor).map((row) => (
                   <rect key={row.cluster + row.name} {...row.box} rx={8} className="desk" transform={row.rotate ? `rotate(${row.rotate})` : undefined} />
                 ))}
                 {seatsWithOccupants(floor, occupants).map(({ seat, occupants: here }) => (
-                  <SeatShape key={seat.host} floor={floor} seat={seat} occupants={here} mine={!!me && here.some((o) => o.login === me.login)} />
+                  <SeatShape
+                    key={seat.host}
+                    floor={floor}
+                    seat={seat}
+                    occupants={here}
+                    mine={!!me && here.some((o) => o.login === me.login)}
+                    onShow={show(floor.id)}
+                    onHide={hide}
+                  />
                 ))}
                 {rowsOf(floor).map((row) => (
                   <g key={row.cluster + row.name} className="row-tag" transform={row.rotate ? `rotate(${row.rotate})` : undefined}>
@@ -99,6 +194,7 @@ export function ClusterMap({ env, error, me, now }: Props) {
                   </g>
                 ))}
               </svg>
+              {hover?.floor === floor.id && <SeatCard people={hover.people} host={hover.host} x={hover.x} y={hover.y} />}
             </section>
           );
         })}

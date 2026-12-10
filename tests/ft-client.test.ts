@@ -192,3 +192,13 @@ test("requests behind a waiting one stay behind it, and every try counts against
   expect(b).toMatchObject({ status: "rejected", reason: { kind: "ratelimit" } }); // token + 2 tries = budget of 3
   expect(f.calls.map((c) => c.url.split("/").pop())).toEqual(["token", "a", "a"]);
 });
+
+test("photo fetches a 42 profile picture with the app token, outside the API queue", async () => {
+  const jpg = () => new Response(new Uint8Array([1, 2, 3]), { headers: { "content-type": "image/jpeg" } });
+  const { client, calls, sleeps } = fake([token(), jpg(), jpg()]);
+  const res = await client.photo("https://cdn.intra.42.fr/users/abc/small_alice.jpg");
+  expect(res.status).toBe(200);
+  expect(calls[1]).toMatchObject({ url: "https://cdn.intra.42.fr/users/abc/small_alice.jpg", headers: { authorization: "Bearer t1" }, hasSignal: true });
+  await client.photo("https://cdn.intra.42.fr/users/abc/small_bob.jpg");
+  expect(sleeps).toEqual([]);
+});

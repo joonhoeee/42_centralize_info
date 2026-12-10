@@ -41,14 +41,13 @@ type RawEvent = {
 };
 
 /**
- * 42's image server (cdn.intra.42.fr) only serves photos to a browser that is logged into intra,
- * so a photo embedded in this page arrives as a broken image. Until 42 offers a way for apps to
- * load them, we send no photo address and the page draws coloured initials instead.
- * Set FT_PHOTOS=on in .env to send the addresses again.
+ * 42's image server (cdn.intra.42.fr) only serves photos to intra's own pages or to a request carrying an API token,
+ * so a photo embedded straight in this page arrives broken. Photos go through our /api/photo, which fetches them
+ * with the app's token.
  */
 function photo(image: RawImage | undefined, size: "small" | "medium"): string | null {
-  if (process.env.FT_PHOTOS !== "on") return null;
-  return image?.versions?.[size] ?? image?.link ?? null;
+  const src = image?.versions?.[size] ?? image?.link ?? null;
+  return src ? `/api/photo?src=${encodeURIComponent(src)}` : null;
 }
 
 function fullName(u: RawUser): string {

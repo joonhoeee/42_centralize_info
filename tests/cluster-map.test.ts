@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ClusterMap } from "@/components/ClusterMap";
+import { ClusterMap, SeatCard } from "@/components/ClusterMap";
 import { FLOORS } from "@/lib/layout";
 
 const occ = (host: string, login: string, photo: string | null = null) => ({ host, login, photo, since: "2026-12-08T01:00:00.000Z" });
@@ -70,11 +70,30 @@ test("before anything has loaded the floors and empty seats are still there", ()
   expect(out).not.toContain("in clusters now");
 });
 
-test("each floor shows its clusters as numbered rooms and its rows by host name", () => {
+test("each floor is drawn whole: walls, toilets, stairs, cluster names and row tags, at one shared scale", () => {
   const out = html([]);
-  expect(out.match(/data-cluster=/g)).toHaveLength(9);
-  expect(out).toMatch(/class="room-number"[^>]*>180</);
+  expect(new Set(out.match(/viewBox="[^"]+"/g)).size).toBe(1);
+  expect(out.match(/class="wall"/g)!.length).toBeGreaterThanOrEqual(4);
+  expect(out.match(/class="toilet"/g)).toHaveLength(11);
+  expect(out.match(/class="stair"/g)!.length).toBeGreaterThanOrEqual(4);
+  expect(out.match(/class="cluster-label"/g)).toHaveLength(9);
+  expect(out).toContain(">Bocal lagoon<");
   expect(out).toContain(">z05<");
+});
+
+test("the hover card shows a big photo, the login and the seat", () => {
+  const out = renderToStaticMarkup(
+    createElement(SeatCard, { people: [occ("u82z05s02", "alice", "https://cdn.intra.42.fr/users/x/small_alice.jpg")], host: "u82z05s02", x: 10, y: 20 }),
+  );
+  expect(out).toContain('src="https://cdn.intra.42.fr/users/x/small_alice.jpg"');
+  expect(out).toContain(">alice<");
+  expect(out).toContain("u82z05s02");
+});
+
+test("the hover card without a photo shows initials instead", () => {
+  const out = renderToStaticMarkup(createElement(SeatCard, { people: [occ("u82z05s02", "alice")], host: "u82z05s02", x: 0, y: 0 }));
+  expect(out).not.toContain("<img");
+  expect(out).toMatch(/seat-card-initials"[^>]*>al</);
 });
 
 test("the seat positions are credited", () => {

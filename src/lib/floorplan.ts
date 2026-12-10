@@ -1,13 +1,24 @@
-// Shapes for the cluster map, worked out from the seats alone: each floor is a row of cluster rooms (182, 181, 180…)
-// and each room holds rows of desks (z01, z04…), both read from the machine names (u81z04s02 = cluster 181, row z04).
-import type { Floor, Seat } from "./types";
+// Shapes for the cluster map: the building (walls, toilets, stairs, side rooms, from floor-shapes.json) and what is
+// read from the machine names (u81z04s02 = cluster 181, row z04): a label per cluster and a desk per row.
+import shapes from "@/data/floor-shapes.json";
+import type { Floor, FloorId, Seat } from "./types";
 
 export type Box = { x: number; y: number; width: number; height: number };
-export type Cluster = { name: string; box: Box };
+export type ClusterLabel = { name: string; x: number };
+export type Spot = { d: string; cx: number; cy: number };
+export type FloorShapes = { floor: string[]; rooms: string[]; toilets: Spot[]; stairs: Spot[]; walls: string[]; labels: { text: string; x: number; y: number }[] };
+
+/**
+ * One viewBox for every floor, [x, y, width, height], so all four are drawn at the same scale: the widest and tallest
+ * plan, plus a band on top for the cluster names.
+ */
+export const FLOOR_VIEWBOX: [number, number, number, number] = [0, -44, 1056, 611];
+
+/** The building's shapes on one floor. */
+export const shapesOf = (floor: Floor): FloorShapes => (shapes.floors as Record<FloorId, FloorShapes>)[floor.id];
+
 export type Row = { cluster: string; name: string; rotate: number; box: Box };
 
-/** Space between a room's wall and its outermost seat. */
-const ROOM_PAD = 10;
 /** Space between a desk's edge and its seats. */
 const DESK_PAD = 4;
 
@@ -42,28 +53,14 @@ const groupBy = <T>(items: T[], key: (t: T) => string) => {
   return out;
 };
 
-/** Width of the aisle between two neighbouring rooms. */
-const AISLE = 6;
-
-/**
- * The floor's cluster rooms, left to right. Rooms share one top and height so the floor reads as one strip; outer
- * walls sit ROOM_PAD from the seats, and neighbours meet halfway across the gap between them, split by an aisle.
- */
-export function clustersOf(floor: Floor): Cluster[] {
-  const all = bounds(floor.seats.flatMap((s) => seatCorners(floor, s)), ROOM_PAD);
-  const spans = [...groupBy(floor.seats, (s) => clusterOf(s.host))]
+/** The floor's clusters, left to right, each named over the middle of its seats. */
+export function clusterLabels(floor: Floor): ClusterLabel[] {
+  return [...groupBy(floor.seats, (s) => clusterOf(s.host))]
     .map(([name, seats]) => {
       const xs = seats.flatMap((s) => seatCorners(floor, s).map((p) => p.x));
-      return { name, left: Math.min(...xs), right: Math.max(...xs) };
+      return { name, x: (Math.min(...xs) + Math.max(...xs)) / 2 };
     })
-    .sort((a, b) => a.left - b.left);
-  return spans.map((c, i) => {
-    const prev = spans[i - 1];
-    const next = spans[i + 1];
-    const left = prev ? (prev.right + c.left) / 2 + AISLE / 2 : c.left - ROOM_PAD;
-    const right = next ? (c.right + next.left) / 2 - AISLE / 2 : c.right + ROOM_PAD;
-    return { name: c.name, box: { x: left, y: all.y, width: right - left, height: all.height } };
-  });
+    .sort((a, b) => a.x - b.x);
 }
 
 /**
@@ -80,14 +77,3 @@ export function rowsOf(floor: Floor): Row[] {
     return { cluster: clusterOf(seats[0].host), name: rowOf(seats[0].host), rotate, box: bounds(turned, DESK_PAD) };
   });
 }
-
-/** The floor's viewBox, [x, y, width, height]: its rooms with a hair of margin, so nothing is clipped. */
-export function viewBoxOf(floor: Floor): [number, number, number, number] {
-  const boxes = clustersOf(floor).map((c) => c.box);
-  const b = bounds(boxes.flatMap((r) => [{ x: r.x, y: r.y }, { x: r.x + r.width, y: r.y + r.height }]), 2);
-  // Room tabs stand TAB_HEIGHT above the rooms; row tags can hang just below the lowest desk.
-  return [b.x, b.y - TAB_HEIGHT, b.width, b.height + TAB_HEIGHT + 8];
-}
-
-/** How far a room's number tab rises above the room. */
-export const TAB_HEIGHT = 38;

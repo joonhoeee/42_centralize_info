@@ -142,7 +142,7 @@ This project follows the 42 subject *Swifty Companion*, except that it is a webs
 | At least 2 views | Dashboard `/` and profile `/u/<login>` (plus the sign-in screen) |
 | Handle errors (login not found, network…) | `src/lib/messages.ts`, `src/lib/api.ts`; shown per card and beside the search box |
 | Second view shows the login's information | `src/components/ProfileView.tsx` |
-| Profile picture + at least four details | login, name, email, level, location, wallet, evaluation points. **Picture: coloured initials, not the photo**: 42's image server (`cdn.intra.42.fr`) answers 403 unless the browser is logged into intra, so no outside app can show it. `FT_PHOTOS=on` turns photo addresses back on. |
+| Profile picture + at least four details | login, name, email, level, location, wallet, evaluation points. **Picture: the 42 photo**, fetched through our `/api/photo` with the app's token, since 42's image server (`cdn.intra.42.fr`) refuses photos embedded in other sites. Coloured initials show while it loads or if 42 has none. |
 | Skills with level and percentage | `skillRows` in `src/lib/view.ts`; percentage = decimal part of the level (the API gives none) |
 | Completed projects, including failed | `splitProjects` in `src/lib/profile.ts` |
 | Navigate back to the first view | "← Back" on the profile view |

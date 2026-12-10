@@ -190,11 +190,24 @@ dialog.details::backdrop { background: rgba(0, 0, 0, 0.45); }
 .floor-counts { font-size: 13px; font-weight: 400; }
 .credit { margin: 8px 0 0; font-size: 12px; }
 /* Drawings and empty seats stay light in both themes, so no theme variable here. */
-/* Floors are drawn from the seats alone: cluster rooms, desks per row, seats on top. */
-.room { fill: color-mix(in srgb, var(--text) 5%, transparent); stroke: color-mix(in srgb, var(--text) 14%, transparent); stroke-width: 1.5; }
-.room-tab { fill: color-mix(in srgb, var(--text) 9%, var(--card)); stroke: color-mix(in srgb, var(--text) 14%, transparent); stroke-width: 1.5; }
-.room-number { font-family: var(--font-num); font-size: 22px; font-weight: 600; text-anchor: middle; fill: var(--text); }
-.desk { fill: color-mix(in srgb, var(--text) 7%, transparent); }
+/* Floors: the building in quiet tones, then desks, seats and tags on top. */
+.floor-card { position: relative; }
+.floor-area { fill: color-mix(in srgb, var(--text) 6%, transparent); }
+.side-room { stroke: none; }
+.hatch { stroke: color-mix(in srgb, var(--text) 13%, transparent); stroke-width: 2; }
+.stair { stroke: none; }
+.tread { stroke: color-mix(in srgb, var(--text) 30%, transparent); stroke-width: 1.5; }
+.toilet { fill: color-mix(in srgb, var(--accent) 24%, transparent); }
+.toilet-label { font-family: var(--font-num); font-size: 15px; font-weight: 600; text-anchor: middle; fill: var(--accent); letter-spacing: 0.04em; }
+.wall { fill: none; stroke: color-mix(in srgb, var(--text) 62%, transparent); stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
+.place-label { font-size: 22px; font-weight: 600; text-anchor: middle; fill: var(--muted); }
+.cluster-label { font-family: var(--font-num); font-size: 28px; font-weight: 600; text-anchor: middle; fill: var(--text); letter-spacing: -0.02em; }
+.seat-card { position: absolute; z-index: 5; transform: translate(-50%, calc(-100% - 10px)); display: flex; gap: 10px; align-items: center; padding: 8px 12px 8px 8px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 8px 24px var(--lift); pointer-events: none; white-space: nowrap; }
+.seat-card-photo { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; flex: none; }
+.seat-card-initials { display: grid; place-items: center; color: #fff; font-size: 24px; font-weight: 600; text-transform: uppercase; }
+.seat-card-text { display: grid; gap: 2px; font-size: var(--fs-s); }
+.seat-card-text b { font-size: var(--fs-b); }
+.desk { fill: color-mix(in srgb, var(--text) 9%, transparent); }
 .row-tag rect { fill: var(--card); stroke: color-mix(in srgb, var(--text) 18%, transparent); stroke-width: 1; }
 .row-tag text { font-family: var(--font-num); font-size: 12px; text-anchor: middle; fill: var(--muted); }
 .seat { fill: none; stroke: color-mix(in srgb, var(--text) 35%, transparent); stroke-width: 1.5; }

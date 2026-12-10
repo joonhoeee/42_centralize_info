@@ -5,14 +5,12 @@ import locations from "./fixtures/locations.json";
 import events from "./fixtures/events.json";
 import exams from "./fixtures/exams.json";
 
-// Photos are off unless FT_PHOTOS=on (42's image server only serves a logged-in intra browser).
-beforeEach(() => vi.stubEnv("FT_PHOTOS", "on"));
-afterEach(() => vi.unstubAllEnvs());
+const via = (src: string) => `/api/photo?src=${encodeURIComponent(src)}`;
 
 test("toOccupants keeps host, login, small photo and start time; missing photo → null", () => {
   expect(toOccupants(locations)).toEqual([
-    { host: "u82z05s02", login: "alice", photo: "https://cdn.example/small_alice.jpg", since: "2026-12-07T01:00:00.000Z" },
-    { host: "u99z01s01", login: "carol", photo: "https://cdn.example/small_carol.jpg", since: "2026-12-07T01:10:00.000Z" },
+    { host: "u82z05s02", login: "alice", photo: via("https://cdn.example/small_alice.jpg"), since: "2026-12-07T01:00:00.000Z" },
+    { host: "u99z01s01", login: "carol", photo: via("https://cdn.example/small_carol.jpg"), since: "2026-12-07T01:10:00.000Z" },
     { host: "u81z10s05", login: "bob", photo: null, since: "2026-12-07T01:20:00.000Z" },
   ]);
 });
@@ -34,7 +32,7 @@ test("toMe on a full user", () => {
     id: 101,
     login: "alice",
     fullName: "Alice Tan",
-    photo: "https://cdn.example/small_alice.jpg",
+    photo: via("https://cdn.example/small_alice.jpg"),
     level: 3.05,
     grade: "Cadet",
     cursusName: "42cursus",
@@ -67,7 +65,7 @@ test("toProfile lists skills highest first and never includes phone", () => {
   const p = toProfile(full);
   expect(p.skills.map((s) => s.name)).toEqual(["Algorithms & AI", "Rigor", "Unix"]);
   expect(p.email).toBe("alice@student.42kl.edu.my");
-  expect(p.photo).toBe("https://cdn.example/medium_alice.jpg");
+  expect(p.photo).toBe(via("https://cdn.example/medium_alice.jpg"));
   expect(p.finished.map((f) => [f.name, f.passed])).toEqual([["ft_printf", false], ["Libft", true]]);
   expect(JSON.stringify(p)).not.toMatch(/phone|hidden/i);
 });
@@ -76,11 +74,10 @@ test("toProfile on a bare user: empty skills, empty finished, cursus name shown"
   expect(toProfile(bare)).toMatchObject({ login: "bob", fullName: "Bob Lee", skills: [], finished: [], inProgress: [], cursusName: "C Piscine", photo: null, host: null });
 });
 
-test("by default no photo addresses are sent, so the page draws initials instead of broken images", () => {
-  vi.stubEnv("FT_PHOTOS", "");
-  expect(toOccupants(locations).map((o) => o.photo)).toEqual([null, null, null]);
-  expect(toMe(full, [], []).photo).toBeNull();
-  expect(toProfile(full).photo).toBeNull();
+test("photo addresses go through our own /api/photo, since 42's image server only answers its own logins and our token", () => {
+  for (const photo of [...toOccupants(locations).map((o) => o.photo), toMe(full, [], []).photo, toProfile(full).photo]) {
+    if (photo) expect(photo.startsWith("/api/photo?src=")).toBe(true);
+  }
 });
 
 test("toMe carries the skills of the cursus the level comes from, sorted by name", () => {

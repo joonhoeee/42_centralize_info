@@ -18,5 +18,6 @@ function real(): FtClient {
 export const ft: FtClient = {
   get: async (path, params) => real().get(path, params),
   getAll: async (path, params) => real().getAll(path, params),
+  photo: async (url) => real().photo(url),
   asUser: (accessToken) => real().asUser(accessToken),
 };

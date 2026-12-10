@@ -32,6 +32,11 @@ export type FtClient = {
   get<T>(path: string, params?: Record<string, string>): Promise<T>;
   /** GET every page of a list. */
   getAll<T>(path: string, params?: Record<string, string>): Promise<T[]>;
+  /**
+   * A profile picture from 42's image server (cdn.intra.42.fr), which only answers intra's own pages or a request
+   * carrying an API token. Sent straight away: it is not an API call, so it skips the API's queue and hourly budget.
+   */
+  photo(url: string): Promise<Response>;
   /** Calls made as a signed-in person, with their own token. */
   asUser(accessToken: string): {
     post<T>(path: string, form: Record<string, string>): Promise<T>;
@@ -163,6 +168,17 @@ export function createFtClient(opts: Options): FtClient {
   }
 
   return {
+    async photo(photoUrl: string) {
+      try {
+        return await fetchImpl(photoUrl, {
+          headers: { "User-Agent": USER_AGENT, Authorization: `Bearer ${await appToken()}` },
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+        });
+      } catch (err) {
+        if (err instanceof FtError) throw err;
+        throw new FtError("network", 0);
+      }
+    },
     async get<T>(path: string, params?: Record<string, string>) {
       return (await (await appGet(path, params)).json()) as T;
     },

@@ -19,7 +19,6 @@ const req = new Request("http://localhost/api/x");
 const user = (login: string) => getUser(req, { params: Promise.resolve({ login }) });
 
 beforeEach(() => {
-  vi.stubEnv("FT_PHOTOS", "on");
   clearAll();
   session.value = { userId: 101, login: "alice" };
   ft.get.mockReset();
@@ -44,7 +43,7 @@ test("locations returns an Envelope of Occupant[] and hits 42 once for two calls
   expect(ft.getAll).toHaveBeenCalledWith("/campus/34/locations", { "filter[active]": "true" });
   expect(body.stale).toBe(false);
   expect(body.data).toHaveLength(3);
-  expect(body.data[0]).toEqual({ host: "u82z05s02", login: "alice", photo: "https://cdn.example/small_alice.jpg", since: "2026-12-07T01:00:00.000Z" });
+  expect(body.data[0]).toEqual({ host: "u82z05s02", login: "alice", photo: `/api/photo?src=${encodeURIComponent("https://cdn.example/small_alice.jpg")}`, since: "2026-12-07T01:00:00.000Z" });
 });
 
 test("users/[login]: 'ALICE ' is cleaned to 'alice' before calling 42", async () => {
