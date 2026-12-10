@@ -106,7 +106,7 @@ export function buildRoadmap(input: {
   let total = 0;
   const ranks: RoadmapRank[] = [];
   for (const rank of input.ranks ?? RANKS) {
-    const open = unlocked;
+    const open: boolean = unlocked;
     if (open) currentRank = rank.rank;
     let allPassed = true;
     const entries: RoadmapRank["entries"] = [];
