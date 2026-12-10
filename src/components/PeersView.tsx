@@ -1,17 +1,25 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { minutesAgo } from "@/lib/time";
 import type { PeerGroup } from "@/lib/types";
+import { filterPeers } from "@/lib/view";
 import { Avatar } from "./Avatar";
 import { CardStatus } from "./CardStatus";
 import { useNow, usePolling } from "./usePolling";
 
 const ONE_HOUR = 3_600_000;
 
-/** One block per project: its name and how many cadets are on it, then their photos, each linking to the profile. */
-export function PeerGroups({ groups }: { groups: PeerGroup[] }) {
-  if (!groups.length) return <p className="muted">Nobody is on a project right now.</p>;
+/**
+ * One block per project: its name and how many cadets are on it, then their photos, each linking to the profile.
+ * `query` is the login filter the groups were narrowed by, if any, so an empty list can say why.
+ */
+export function PeerGroups({ groups, query = "" }: { groups: PeerGroup[]; query?: string }) {
+  if (!groups.length) {
+    const q = query.trim();
+    return <p className="muted">{q ? `No cadet’s login contains “${q}”.` : "Nobody is on a project right now."}</p>;
+  }
   return (
     <>
       {groups.map((g) => (
@@ -38,14 +46,21 @@ export function PeerGroups({ groups }: { groups: PeerGroup[] }) {
 export function PeersView() {
   const peers = usePolling<PeerGroup[]>("/api/peers", ONE_HOUR);
   const now = useNow(60_000);
+  const [query, setQuery] = useState("");
   return (
     <main className="stack peers-page">
       <div>
         <h1>Find Peers</h1>
         {peers.env && <p className="muted">Who is on what, updated {minutesAgo(peers.env.fetchedAt, now)}m ago.</p>}
       </div>
+      <div className="search peers-search">
+        <label htmlFor="peers-filter" className="sr-only">
+          Filter peers by login
+        </label>
+        <input id="peers-filter" type="search" placeholder="Filter by login" autoComplete="off" spellCheck={false} value={query} onChange={(e) => setQuery(e.target.value)} />
+      </div>
       <CardStatus env={peers.env} error={peers.error} now={now} />
-      {peers.env && <PeerGroups groups={peers.env.data} />}
+      {peers.env && <PeerGroups groups={filterPeers(peers.env.data, query)} query={query} />}
     </main>
   );
 }

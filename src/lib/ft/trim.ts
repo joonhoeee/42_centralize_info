@@ -146,23 +146,26 @@ export function toSuggestions(raw: unknown[]): Suggestion[] {
   return (raw as RawUser[]).map((u) => ({ login: u.login, fullName: fullName(u) }));
 }
 
+const EXAM = /\bexam\b/i;
+
 type RawCadet = { user: { id: number; login: string; image?: RawImage } };
 type RawCurrentProject = { status: string; cursus_ids?: number[]; project: { name: string }; user: { id: number } };
 
 /**
- * Active cadets grouped under the 42cursus project each is on now: the busiest project first, then by name,
- * logins A→Z inside a group. Rows for anyone not on the active-cadet list (blackholed, left, pisciners) are dropped.
+ * Active cadets grouped under the 42cursus project each is on now: projects A→Z, logins A→Z inside a group.
+ * Exams are left out (they are sittings, not projects people team up on), and so are rows for anyone not on
+ * the active-cadet list (blackholed, left, pisciners).
  */
 export function toPeers(cadets: unknown[], projectsUsers: unknown[]): PeerGroup[] {
   const byId = new Map<number, Peer>((cadets as RawCadet[]).map((c) => [c.user.id, { login: c.user.login, photo: photo(c.user.image, "small") }]));
   const groups = new Map<string, Map<string, Peer>>();
   for (const row of projectsUsers as RawCurrentProject[]) {
     const peer = byId.get(row.user.id);
-    if (!peer || !IN_PROGRESS.has(row.status) || !row.cursus_ids?.includes(21)) continue;
+    if (!peer || !IN_PROGRESS.has(row.status) || !row.cursus_ids?.includes(21) || EXAM.test(row.project.name)) continue;
     if (!groups.has(row.project.name)) groups.set(row.project.name, new Map());
     groups.get(row.project.name)!.set(peer.login, peer);
   }
   return [...groups]
     .map(([project, members]) => ({ project, cadets: [...members.values()].sort((a, b) => a.login.localeCompare(b.login)) }))
-    .sort((a, b) => b.cadets.length - a.cadets.length || a.project.localeCompare(b.project));
+    .sort((a, b) => a.project.localeCompare(b.project, "en", { sensitivity: "base" }));
 }

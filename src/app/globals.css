@@ -185,6 +185,8 @@ dialog.details::backdrop { background: rgba(0, 0, 0, 0.45); }
 .floors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 @media (max-width: 1200px) { .floors { grid-template-columns: minmax(0, 1fr); } }
 .map-page { max-width: 1500px; }
+.peers-search { max-width: 320px; }
+.peers-search input { padding-right: 12px; }
 .peer-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .peer-list a { display: block; border-radius: 50%; }
 .peer-list a:hover .avatar { box-shadow: 0 0 0 2px var(--accent); }

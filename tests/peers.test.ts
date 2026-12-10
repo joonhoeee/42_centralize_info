@@ -5,15 +5,19 @@ const cadet = (id: number, login: string, small?: string) => ({ user: { id, logi
 const pu = (userId: number, project: string, status = "in_progress", cursus_ids = [21]) => ({ status, cursus_ids, project: { name: project }, user: { id: userId } });
 const cadets = [cadet(1, "carol", "https://cdn.example/c.jpg"), cadet(2, "alice"), cadet(3, "bob")];
 
-test("groups cadets by current project, biggest group first, logins A→Z", () => {
+test("groups cadets by current project, projects A→Z, logins A→Z", () => {
   expect(toPeers(cadets, [pu(1, "minishell"), pu(2, "minishell", "waiting_for_correction"), pu(3, "cub3d", "searching_a_group")])).toEqual([
-    { project: "minishell", cadets: [{ login: "alice", photo: null }, { login: "carol", photo: via("https://cdn.example/c.jpg") }] },
     { project: "cub3d", cadets: [{ login: "bob", photo: null }] },
+    { project: "minishell", cadets: [{ login: "alice", photo: null }, { login: "carol", photo: via("https://cdn.example/c.jpg") }] },
   ]);
 });
 
-test("equal-sized groups are ordered by project name", () => {
-  expect(toPeers(cadets, [pu(1, "philosophers"), pu(2, "cub3d")]).map((g) => g.project)).toEqual(["cub3d", "philosophers"]);
+test("projects are A→Z whatever their size or capital letters", () => {
+  expect(toPeers(cadets, [pu(1, "philosophers"), pu(2, "philosophers"), pu(3, "Libft"), pu(1, "cub3d")]).map((g) => g.project)).toEqual(["cub3d", "Libft", "philosophers"]);
+});
+
+test("exams are not projects: anything named with 'exam' is left out", () => {
+  expect(toPeers(cadets, [pu(1, "Exam Rank 02"), pu(2, "exam rank 05"), pu(3, "Libft")]).map((g) => g.project)).toEqual(["Libft"]);
 });
 
 test("finished rows, non-cursus-21 rows and people who are not active cadets are left out", () => {
@@ -21,8 +25,8 @@ test("finished rows, non-cursus-21 rows and people who are not active cadets are
 });
 
 test("a cadet on two projects appears in both; two rows for one project count once", () => {
-  expect(toPeers(cadets, [pu(2, "minishell"), pu(2, "minishell"), pu(2, "Exam Rank 03")])).toEqual([
-    { project: "Exam Rank 03", cadets: [{ login: "alice", photo: null }] },
+  expect(toPeers(cadets, [pu(2, "minishell"), pu(2, "minishell"), pu(2, "cub3d")])).toEqual([
+    { project: "cub3d", cadets: [{ login: "alice", photo: null }] },
     { project: "minishell", cadets: [{ login: "alice", photo: null }] },
   ]);
 });

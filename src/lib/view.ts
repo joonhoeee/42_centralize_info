@@ -1,7 +1,7 @@
 // Small pure helpers behind the page components, kept here so they can be tested without a browser.
 import { skillPercent } from "./profile";
 import { dateTile, daysUntil, formatLength, formatTime, weekGroup } from "./time";
-import type { Floor, Me, Occupant, Profile, Seat, UpcomingItem } from "./types";
+import type { Floor, Me, Occupant, PeerGroup, Profile, Seat, UpcomingItem } from "./types";
 
 export type UpcomingGroups = { this: UpcomingItem[]; next: UpcomingItem[]; later: UpcomingItem[] };
 
@@ -132,4 +132,13 @@ export function agendaParts(item: UpcomingItem, now: Date): { weekday: string; d
   const inDays = days <= 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`;
   const ms = new Date(item.endAt).getTime() - new Date(item.beginAt).getTime();
   return { ...dateTile(item.beginAt), when: `${inDays}, ${formatTime(item.beginAt)}`, length: ms > 0 ? formatLength(ms) : null, people: peopleLine(item) };
+}
+
+/** Find Peers, narrowed to cadets whose login contains `query` (case and surrounding spaces ignored); projects left empty are dropped. */
+export function filterPeers(groups: PeerGroup[], query: string): PeerGroup[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return groups;
+  return groups
+    .map((g) => ({ project: g.project, cadets: g.cadets.filter((c) => c.login.includes(q)) }))
+    .filter((g) => g.cadets.length > 0);
 }

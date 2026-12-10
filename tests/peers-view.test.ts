@@ -1,6 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PeerGroups } from "@/components/PeersView";
+import { filterPeers } from "@/lib/view";
 import type { PeerGroup } from "@/lib/types";
 
 vi.mock("next/link", () => ({
@@ -26,4 +27,25 @@ test("a cadet without a photo gets the initials tile", () => {
 
 test("no groups → the empty message", () => {
   expect(draw([])).toContain("Nobody is on a project right now.");
+});
+
+const groups: PeerGroup[] = [
+  { project: "cub3d", cadets: [{ login: "bob", photo: null }, { login: "jchuah", photo: null }] },
+  { project: "minishell", cadets: [{ login: "alice", photo: null }, { login: "jbrown", photo: null }] },
+];
+
+test("filterPeers keeps cadets whose login contains the text, ignoring case and spaces, and drops emptied projects", () => {
+  expect(filterPeers(groups, " J ")).toEqual([
+    { project: "cub3d", cadets: [{ login: "jchuah", photo: null }] },
+    { project: "minishell", cadets: [{ login: "jbrown", photo: null }] },
+  ]);
+  expect(filterPeers(groups, "ali")).toEqual([{ project: "minishell", cadets: [{ login: "alice", photo: null }] }]);
+});
+
+test("filterPeers with no text gives every group back", () => {
+  expect(filterPeers(groups, "  ")).toBe(groups);
+});
+
+test("a filter that matches nobody says so", () => {
+  expect(renderToStaticMarkup(createElement(PeerGroups, { groups: [], query: "zzz" }))).toContain("No cadet’s login contains “zzz”.");
 });

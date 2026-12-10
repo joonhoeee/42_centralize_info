@@ -16,7 +16,8 @@ const BATCH = 100;
  */
 export function GET() {
   return guarded(() =>
-    cached("peers", ONE_HOUR, async () => {
+    // The key names the list's rules: bump it when they change, so an old list is not served for up to an hour.
+    cached("peers:v2", ONE_HOUR, async () => {
       const cadets = await ft.getAll<{ user: { id: number } }>("/cursus/21/cursus_users", {
         "filter[campus_id]": String(CAMPUS_KL),
         "filter[active]": "true",
