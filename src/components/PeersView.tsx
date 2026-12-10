@@ -7,12 +7,13 @@ import type { PeerGroup } from "@/lib/types";
 import { filterPeers } from "@/lib/view";
 import { Avatar } from "./Avatar";
 import { CardStatus } from "./CardStatus";
+import { ProjectName } from "./ProjectName";
 import { useNow, usePolling } from "./usePolling";
 
 const ONE_HOUR = 3_600_000;
 
 /**
- * One block per project: its name and how many cadets are on it, then their photos, each linking to the profile.
+ * One block per project: its name (linking to the project's intra page) and how many cadets are on it, then their photos, each linking to the profile.
  * `query` is the login filter the groups were narrowed by, if any, so an empty list can say why.
  */
 export function PeerGroups({ groups, query = "" }: { groups: PeerGroup[]; query?: string }) {
@@ -25,7 +26,7 @@ export function PeerGroups({ groups, query = "" }: { groups: PeerGroup[]; query?
       {groups.map((g) => (
         <section key={g.project} className="card peer-group">
           <h2>
-            {g.project} <span className="muted">{g.cadets.length}</span>
+            <ProjectName name={g.project} slug={g.slug} /> <span className="muted">{g.cadets.length}</span>
           </h2>
           <ul className="peer-list">
             {g.cadets.map((c) => (
