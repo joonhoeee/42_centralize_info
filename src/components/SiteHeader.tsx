@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { signOut } from "@/auth";
+import { BackgroundPicker } from "./BackgroundPicker";
 import { SiteNav } from "./SiteNav";
 import { SearchBox } from "./SearchBox";
 
@@ -12,18 +13,20 @@ export function SiteHeader({ login }: { login: string }) {
       </Link>
       <SiteNav />
       <SearchBox />
-      <form
-        className="site-user"
-        action={async () => {
-          "use server";
-          await signOut({ redirectTo: "/signin" });
-        }}
-      >
-        <span>{login}</span>
-        <button className="link" type="submit">
-          Sign out
-        </button>
-      </form>
+      <div className="site-user">
+        <BackgroundPicker />
+        <form
+          action={async () => {
+            "use server";
+            await signOut({ redirectTo: "/signin" });
+          }}
+        >
+          <span>{login}</span>{" "}
+          <button className="link" type="submit">
+            Sign out
+          </button>
+        </form>
+      </div>
     </header>
   );
 }

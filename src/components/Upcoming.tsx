@@ -3,9 +3,30 @@
 import { useEffect, useState } from "react";
 import { formatWhen } from "@/lib/time";
 import type { ApiError, Envelope, Me, UpcomingItem } from "@/lib/types";
-import { agendaParts, groupUpcoming, isRegistered, openItem } from "@/lib/view";
+import { agendaParts, groupUpcoming, isRegistered, kindLabel, openItem } from "@/lib/view";
 import { CardStatus } from "./CardStatus";
 import { EventDetails } from "./EventDetails";
+
+/**
+ * What the row leaves out (the kind of event and 42's description), folded under the row and
+ * unfolded when you rest the pointer on it. Clicking the name still opens everything in a pop-up.
+ */
+export function AgendaMore({ item, onOpen }: { item: UpcomingItem; onOpen: () => void }) {
+  const type = kindLabel(item.eventKind);
+  const text = item.description?.trim();
+  if (!type && !text) return null;
+  return (
+    <div className="agenda-more">
+      <div>
+        {type && <span className="agenda-type">{type}</span>}
+        {text && <p className="agenda-desc">{text}</p>}
+        <button type="button" className="link agenda-open" onClick={onOpen}>
+          Show all details
+        </button>
+      </div>
+    </div>
+  );
+}
 
 type Props = {
   env: Envelope<UpcomingItem[]> | null;
@@ -101,6 +122,7 @@ export function Upcoming({ env, error, me, now, onChanged }: Props) {
               {item.location && <span>{item.location}</span>}
               <span>{parts.people}</span>
             </div>
+            <AgendaMore item={item} onOpen={() => setOpenKey(`${item.kind}-${item.id}`)} />
           </div>
           <div className="agenda-side">
             {registered && <span className="registered">✓ Registered</span>}
