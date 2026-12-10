@@ -9,6 +9,10 @@ export type Floor = {
   seats: Seat[];
 };
 export type Occupant = { host: string; login: string; photo: string | null; since: string };
+/** A cadet as Find Peers shows them. */
+export type Peer = { login: string; photo: string | null };
+/** One project and the active cadets on it now. */
+export type PeerGroup = { project: string; cadets: Peer[] };
 export type UpcomingItem = {
   kind: "event" | "exam";
   id: number;

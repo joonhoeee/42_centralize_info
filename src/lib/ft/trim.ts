@@ -1,7 +1,7 @@
 // Turn 42's large JSON answers into the small shapes the page needs.
 // Nothing leaves the server that the page does not use (no phone numbers, no tokens).
-import { groupProjects, pickCursus, splitProjects, withAllSkills, type RawProjectUser } from "../profile";
-import type { Core, Me, Occupant, Profile, Suggestion, UpcomingItem } from "../types";
+import { IN_PROGRESS, groupProjects, pickCursus, splitProjects, withAllSkills, type RawProjectUser } from "../profile";
+import type { Core, Me, Occupant, PeerGroup, Peer, Profile, Suggestion, UpcomingItem } from "../types";
 
 type RawImage = { link?: string | null; versions?: { small?: string; medium?: string } } | null;
 type RawCursusUser = {
@@ -144,4 +144,25 @@ export function toProfile(user: unknown, cursusSkillNames: string[] = []): Profi
 /** Search results: login and name only. */
 export function toSuggestions(raw: unknown[]): Suggestion[] {
   return (raw as RawUser[]).map((u) => ({ login: u.login, fullName: fullName(u) }));
+}
+
+type RawCadet = { user: { id: number; login: string; image?: RawImage } };
+type RawCurrentProject = { status: string; cursus_ids?: number[]; project: { name: string }; user: { id: number } };
+
+/**
+ * Active cadets grouped under the 42cursus project each is on now: the busiest project first, then by name,
+ * logins A→Z inside a group. Rows for anyone not on the active-cadet list (blackholed, left, pisciners) are dropped.
+ */
+export function toPeers(cadets: unknown[], projectsUsers: unknown[]): PeerGroup[] {
+  const byId = new Map<number, Peer>((cadets as RawCadet[]).map((c) => [c.user.id, { login: c.user.login, photo: photo(c.user.image, "small") }]));
+  const groups = new Map<string, Map<string, Peer>>();
+  for (const row of projectsUsers as RawCurrentProject[]) {
+    const peer = byId.get(row.user.id);
+    if (!peer || !IN_PROGRESS.has(row.status) || !row.cursus_ids?.includes(21)) continue;
+    if (!groups.has(row.project.name)) groups.set(row.project.name, new Map());
+    groups.get(row.project.name)!.set(peer.login, peer);
+  }
+  return [...groups]
+    .map(([project, members]) => ({ project, cadets: [...members.values()].sort((a, b) => a.login.localeCompare(b.login)) }))
+    .sort((a, b) => b.cadets.length - a.cadets.length || a.project.localeCompare(b.project));
 }

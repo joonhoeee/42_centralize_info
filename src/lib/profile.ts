@@ -34,7 +34,7 @@ export function pickCursus<T extends { cursus_id: number; begin_at: string }>(li
   return [...list].sort((a, b) => b.begin_at.localeCompare(a.begin_at))[0] ?? null;
 }
 
-const IN_PROGRESS = new Set(["in_progress", "waiting_for_correction", "searching_a_group"]);
+export const IN_PROGRESS = new Set(["in_progress", "waiting_for_correction", "searching_a_group"]);
 
 export function splitProjects(list: RawProjectUser[]): { inProgress: string[]; finished: FinishedProject[] } {
   const inProgress = list.filter((p) => IN_PROGRESS.has(p.status)).map((p) => p.project.name);
