@@ -243,6 +243,9 @@ ul.matches { max-height: 340px; overflow-y: auto; scroll-margin: 12px; }
 .leaderboard-page { max-width: 1272px; }
 .boards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; align-items: start; }
 .board-card { scroll-margin-top: 12px; min-width: 0; }
+.board-title a { text-decoration: none; }
+.board-title a:hover, .board-title a:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+.board-title a span[aria-hidden] { color: var(--muted); font-weight: 400; }
 @media (max-width: 700px) { .boards { grid-template-columns: minmax(0, 1fr); } }
 .paste { display: grid; gap: 8px; }
 .paste textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: inherit; resize: vertical; width: 100%; }

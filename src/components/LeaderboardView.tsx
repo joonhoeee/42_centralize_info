@@ -7,6 +7,22 @@ import { Avatar } from "@/components/Avatar";
 import { BOARDS, OWN_GAMES, type BoardGame } from "@/lib/games/boards";
 import { readClipboard } from "@/lib/games/clipboard";
 import { GAMES, MAX_TEXT, type Game } from "@/lib/games/parse";
+import { QUICK_LINKS } from "@/lib/links";
+
+/** A card's title links to the game: our own games in the app, the pasted ones on their own sites (new tab). */
+function GameTitle({ game, label }: { game: BoardGame; label: string }) {
+  const own = OWN_GAMES[game];
+  if (own) return <Link href={own.href}>{label}</Link>;
+  const site = QUICK_LINKS.find((l) => l.group === "games" && l.label === label)?.href;
+  if (!site) return <>{label}</>;
+  return (
+    <a href={site} target="_blank" rel="noopener noreferrer">
+      {label}
+      <span aria-hidden="true"> ↗</span>
+      <span className="sr-only"> (opens in a new tab)</span>
+    </a>
+  );
+}
 
 /** One game's board for one puzzle (or one week of 42 Stack): rank, who, score. */
 export function BoardTable({ board }: { board: Board }) {
@@ -134,7 +150,9 @@ export function BoardCard({ game, label, refresh }: { game: BoardGame; label: st
 
   return (
     <section className="card board-card" id={game}>
-      <h2>{label}</h2>
+      <h2 className="board-title">
+        <GameTitle game={game} label={label} />
+      </h2>
       {loadError && <p className="error">{loadError}</p>}
       {!board && !loadError && <p className="muted">Loading…</p>}
       {board && (
