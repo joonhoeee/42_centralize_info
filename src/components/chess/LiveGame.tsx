@@ -214,7 +214,7 @@ export function LiveGame({ id, login, onExit }: { id: string; login: string; onE
             </button>
           )}
         </p>
-        {!view.you && <p className="muted">Signed in as {login}; you're not playing in this game.</p>}
+        {!view.you && <p className="muted">Signed in as {login}; you&apos;re not playing in this game.</p>}
       </div>
     </section>
   );

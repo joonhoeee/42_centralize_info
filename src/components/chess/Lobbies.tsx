@@ -126,7 +126,7 @@ export function Lobbies({ login, onGame, onBack }: { login: string; onGame(id: s
       ) : (
         <>
           {!list && <p className="muted">Loading…</p>}
-          {list && !list.lobbies.length && <p className="muted">No open lobbies right now. Create one, or join a friend's with a code.</p>}
+          {list && !list.lobbies.length && <p className="muted">No open lobbies right now. Create one, or join a friend&apos;s with a code.</p>}
           {list && list.lobbies.length > 0 && (
             <ul className="chess-lobby-list">
               {list.lobbies.map((l) => (
