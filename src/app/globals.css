@@ -504,6 +504,8 @@ html[data-busy] .site-head { background: var(--panel); border-bottom-color: tran
 html[data-busy] .links,
 html[data-busy] .dash .card { background: var(--panel); border-top: 0; border-radius: 10px; padding: 12px 14px; backdrop-filter: blur(12px) saturate(1.1); }
 html[data-busy] .links { padding: 8px 12px; }
+/* Game pages: the side panel beside the playfield, and the chess choices, which sit on the page itself. */
+html[data-busy] :is(.game-side, .chess-choice) { background: var(--panel); border-radius: 12px; padding: 16px 18px; backdrop-filter: blur(12px) saturate(1.1); }
 @media (max-width: 1024px) { html[data-busy] .links { padding: 8px 12px; } }
 
 /* The picker: one swatch per background, drawn with the same patterns. */
