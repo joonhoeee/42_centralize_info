@@ -19,7 +19,17 @@ const STATE_LABEL: Record<ProjectState, string> = {
   locked: "not yet",
 };
 
-const rankLabel = (n: number) => `Rank ${String(n).padStart(2, "0")}`;
+/** A visible marker per state, so passed, failed and in progress don't differ by colour alone. */
+const STATE_MARK: Record<ProjectState, string> = {
+  passed: "✓",
+  failed: "✗",
+  in_progress: "●",
+  waiting_for_defense: "◷",
+  available: "+",
+  locked: "–",
+};
+
+const rankLabel =(n: number) => `Rank ${String(n).padStart(2, "0")}`;
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Kuala_Lumpur" });
 const isExam = (slug: string) => slug.startsWith("exam-rank");
 
@@ -38,7 +48,7 @@ function teamLine(p: RoadmapProject): string | null {
 }
 
 /** What one project says and offers when its chip is opened. Actions are intra links until 42's scope test. */
-export function ProjectPanel({ project: p, rank, blackholedAt, now }: { project: RoadmapProject; rank: number; blackholedAt: string | null; now: Date }) {
+export function ProjectPanel({ project: p, rank, blackholedAt, now, ended = false }: { project: RoadmapProject; rank: number; blackholedAt: string | null; now: Date; ended?: boolean }) {
   let lines: string[] = [];
   let link = <IntraLink project={p} />;
   switch (p.state) {
@@ -46,7 +56,7 @@ export function ProjectPanel({ project: p, rank, blackholedAt, now }: { project:
       return (
         <div className="pj-panel" data-state="locked">
           <h3>{p.name}</h3>
-          <p className="muted">Opens when you finish {rankLabel(rank - 1)}</p>
+          <p className="muted">{ended ? "Your 42cursus has ended" : `Opens when you finish ${rankLabel(rank - 1)}`}</p>
         </div>
       );
     case "available":
@@ -87,6 +97,9 @@ export function ProjectPanel({ project: p, rank, blackholedAt, now }: { project:
 function Chip({ project, open, onToggle }: { project: RoadmapProject; open: boolean; onToggle: () => void }) {
   return (
     <button type="button" className="pj-chip" data-state={project.state} aria-expanded={open} onClick={onToggle}>
+      <span className="pj-mark" aria-hidden="true">
+        {STATE_MARK[project.state]}
+      </span>
       {project.name}
       {project.mark !== null && project.state !== "in_progress" ? ` · ${project.mark}` : ""}
       <span className="sr-only">{STATE_LABEL[project.state]}</span>
@@ -102,7 +115,7 @@ export function RoadmapView({ roadmap, others }: ProjectsPayload) {
   const chips = (list: RoadmapProject[]) => list.map((p) => <Chip key={p.slug} project={p} open={openSlug === p.slug} onToggle={() => toggle(p.slug)} />);
   const panelFor = (list: RoadmapProject[], rank: number) => {
     const open = list.find((p) => p.slug === openSlug);
-    return open ? <ProjectPanel project={open} rank={rank} blackholedAt={roadmap?.blackholedAt ?? null} now={now} /> : null;
+    return open ? <ProjectPanel project={open} rank={rank} blackholedAt={roadmap?.blackholedAt ?? null} now={now} ended={roadmap?.ended ?? false} /> : null;
   };
 
   if (!roadmap && !others.length) return <p className="muted">You&apos;re not in a cursus with projects yet.</p>;

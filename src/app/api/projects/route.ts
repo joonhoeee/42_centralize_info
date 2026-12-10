@@ -11,7 +11,7 @@ import type { ProjectsPayload } from "@/lib/types";
 export const dynamic = "force-dynamic";
 
 type RawUser = {
-  cursus_users?: { cursus_id: number; level: number | null; blackholed_at: string | null; cursus: { name: string } }[];
+  cursus_users?: { cursus_id: number; level: number | null; blackholed_at: string | null; end_at?: string | null; cursus: { name: string } }[];
   projects_users?: { project: { id: number; slug: string; name: string } }[];
 };
 
@@ -23,11 +23,15 @@ export function GET() {
       const attempts = toAttempts(user.projects_users ?? []);
       const cursusUsers = user.cursus_users ?? [];
       const core = cursusUsers.find((c) => c.cursus_id === CURSUS_42);
+      const now = new Date();
+      const past = (iso: string | null | undefined) => !!iso && new Date(iso) <= now;
       const roadmap = buildRoadmap({
         catalogue,
         attempts,
-        cursus: core ? { id: CURSUS_42, name: core.cursus.name, level: core.level, blackholedAt: core.blackholed_at } : null,
-        now: new Date(),
+        cursus: core
+          ? { id: CURSUS_42, name: core.cursus.name, level: core.level, blackholedAt: core.blackholed_at, ended: past(core.end_at) || past(core.blackholed_at) }
+          : null,
+        now,
       });
       const names = new Map((user.projects_users ?? []).map((p) => [p.project.id, { slug: p.project.slug, name: p.project.name }]));
       const others = cursusUsers.filter((c) => c.cursus_id !== CURSUS_42).map((c) => buildPlainList({ id: c.cursus_id, name: c.cursus.name }, attempts, names));

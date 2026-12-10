@@ -697,3 +697,4 @@ html[data-busy] :is(.game-side, .chess-choice) { background: var(--panel); borde
 .bg-option:focus-visible .bg-swatch { outline: 2px solid var(--accent); outline-offset: 2px; }
 .bg-add .bg-swatch { background: none; box-shadow: inset 0 0 0 1px var(--line); border: 1px dashed var(--muted); box-sizing: border-box; }
 .bg-add:focus-within .bg-swatch { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pj-mark { margin-right: 4px; font-size: 0.9em; }

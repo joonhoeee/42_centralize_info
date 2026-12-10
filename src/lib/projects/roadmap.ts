@@ -35,6 +35,8 @@ export type RoadmapRank = { rank: number; unlocked: boolean; entries: { group: b
 export type Roadmap = {
   cursusId: number;
   cursusName: string;
+  /** 42 closed this cursus (it ended, or the student was blackholed): nothing in it can be started. */
+  ended: boolean;
   level: number | null;
   blackholedAt: string | null;
   currentRank: number;
@@ -91,7 +93,7 @@ function toProject(p: { id: number; slug: string; name: string; teamMax?: number
 export function buildRoadmap(input: {
   catalogue: CatalogueProject[];
   attempts: Attempt[];
-  cursus: { id: number; name: string; level: number | null; blackholedAt: string | null } | null;
+  cursus: { id: number; name: string; level: number | null; blackholedAt: string | null; ended?: boolean } | null;
   now: Date;
   ranks?: Rank[];
 }): Roadmap | null {
@@ -99,6 +101,7 @@ export function buildRoadmap(input: {
   if (!cursus) return null;
   const bySlug = new Map(catalogue.map((p) => [p.slug, p]));
   const latest = newest(input.attempts);
+  const ended = cursus.ended ?? false;
   const mapped = new Set<string>();
   let unlocked = true;
   let currentRank = 0;
@@ -114,7 +117,7 @@ export function buildRoadmap(input: {
       entry.slugs.forEach((s) => mapped.add(s));
       const projects = entry.slugs.flatMap((s) => {
         const p = bySlug.get(s);
-        return p ? [toProject(p, latest.get(p.id), open, now)] : [];
+        return p ? [toProject(p, latest.get(p.id), open && !ended, now)] : [];
       });
       if (!projects.length) continue; // not run at KL
       const done = projects.some((p) => p.state === "passed");
@@ -130,7 +133,7 @@ export function buildRoadmap(input: {
   // projects, and with no unlock rule for them a bare chip would wrongly read "can register".
   const inCursus = newest(input.attempts.filter((a) => a.cursusIds.includes(cursus.id)));
   const other = catalogue.filter((p) => !mapped.has(p.slug) && inCursus.has(p.id)).map((p) => toProject(p, inCursus.get(p.id), true, now));
-  return { cursusId: cursus.id, cursusName: cursus.name, level: cursus.level, blackholedAt: cursus.blackholedAt, currentRank, passed, total, ranks, other };
+  return { cursusId: cursus.id, cursusName: cursus.name, ended, level: cursus.level, blackholedAt: cursus.blackholedAt, currentRank, passed, total, ranks, other };
 }
 
 /** Another cursus (a Piscine, say): just the projects the student attempted, with their state. */

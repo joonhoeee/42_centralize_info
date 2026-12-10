@@ -22,6 +22,7 @@ const p = (slug: string, state: RoadmapProject["state"], extra: Partial<RoadmapP
 const roadmap: Roadmap = {
   cursusId: 21,
   cursusName: "42cursus",
+  ended: false,
   level: 4.21,
   blackholedAt: null,
   currentRank: 2,
@@ -65,6 +66,15 @@ test("each chip has its state as data and as screen-reader text", () => {
   expect(out).toContain('<span class="sr-only">not yet</span>');
 });
 
+test("each state has its own visible marker, so state never rests on colour alone", () => {
+  const states = ["passed", "failed", "in_progress", "waiting_for_defense", "available", "locked"] as const;
+  const marks = states.map((s) => {
+    const out = view({ roadmap: { ...roadmap, ranks: [{ rank: 0, unlocked: true, entries: [{ group: false, projects: [p("x", s)] }] }] }, others: [] });
+    return /<span class="pj-mark" aria-hidden="true">([^<]+)<\/span>/.exec(out)?.[1];
+  });
+  expect(marks).toEqual(["✓", "✗", "●", "◷", "+", "–"]);
+});
+
 test("a pick-one group renders its chips inside one group element", () => {
   const out = view({ roadmap, others: [] });
   expect(out.match(/data-group/g)).toHaveLength(1);
@@ -80,6 +90,12 @@ test("locked panel says what unlocks it and has no actions", () => {
   const out = panel(p("philo", "locked"), 3);
   expect(out).toContain("Opens when you finish Rank 02");
   expect(out).not.toMatch(/<a |<button/);
+});
+
+test("when the cursus has ended, locked panels say so instead of naming a rank", () => {
+  const out = renderToStaticMarkup(createElement(ProjectPanel, { project: p("printf", "locked"), rank: 1, blackholedAt: null, now, ended: true }));
+  expect(out).toContain("Your 42cursus has ended");
+  expect(out).not.toContain("Opens when");
 });
 
 test("panels link to intra in a new tab", () => {

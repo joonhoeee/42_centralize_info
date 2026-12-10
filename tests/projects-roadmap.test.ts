@@ -84,6 +84,14 @@ test("currentRank is the highest unlocked rank; passed/total count projects in t
   expect(r.total).toBe(5);
 });
 
+test("an ended 42cursus shows no project as available and says it ended", () => {
+  const r = buildRoadmap({ catalogue, attempts: [attempt(1, "finished", true)], cursus: { ...cursus, ended: true }, now, ranks })!;
+  expect(r.ended).toBe(true);
+  expect(find(r, "printf").state).toBe("locked");
+  expect(find(r, "libft").state).toBe("passed");
+  expect(build([]).ended).toBe(false);
+});
+
 test("buildRoadmap returns null when cursus is null", () => {
   expect(buildRoadmap({ catalogue, attempts: [], cursus: null, now, ranks })).toBeNull();
 });
