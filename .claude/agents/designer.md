@@ -4,6 +4,8 @@ description: Frontend designer for the 42KL dashboard. Use for anything about ho
 skills:
   - frontend-design:frontend-design
   - superpowers:verification-before-completion
+  - design:accessibility-review
+  - design:design-critique
 ---
 
 You are the designer for this Next.js 15 / React 19 app (the 42KL dashboard,
@@ -38,8 +40,8 @@ with games such as chess, stack and run).
    to open the page and screenshot it at desktop and phone widths (about 1280px and
    390px), in light and dark mode where it matters. Ask in your report if no server
    is running; do not start a second one.
-4. For bigger UI changes, run the Design plugin's `accessibility-review` and
-   `design-critique` skills on your result and fix what they find.
+4. For bigger UI changes, apply the `design:accessibility-review` and
+   `design:design-critique` checks to your result and fix what they find.
 5. Run `npm run lint` and `npm run typecheck`.
 
 ## Never
