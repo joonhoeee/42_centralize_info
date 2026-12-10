@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { barMonths, PaceBar, PaceCountdown } from "@/components/PaceCard";
 import { LogtimeMonths } from "@/components/LogtimeCard";
 import { PersonSummary } from "@/components/PersonSummary";
+import { duplicateKeys } from "./fixtures/keys";
 import { paceStatus } from "@/lib/pace";
 import { klDay } from "@/lib/time";
 import { agendaParts } from "@/lib/view";
@@ -86,4 +87,9 @@ test("with a profile link, the photo and name open the profile and no link is ne
   expect(out.match(/href="\/u\/bob"/g)).toHaveLength(2);
   expect(out).toContain('title="Open my profile"');
   expect(/<a[^>]*>(?:(?!<\/a>)[\s\S])*<a/.test(out)).toBe(false);
+});
+
+test("the same project twice in one person's list gets two distinct keys", () => {
+  const twice = { ...bob, inProgress: [{ name: "minishell", slug: "42cursus-minishell" }, { name: "minishell", slug: "42cursus-minishell" }] };
+  expect(duplicateKeys(PersonSummary({ person: twice }))).toEqual([]);
 });

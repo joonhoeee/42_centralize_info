@@ -53,7 +53,7 @@ export function PersonSummary({ person, profileHref }: { person: Person; profile
           {person.inProgress.length > 0 && (
             <>
               {person.inProgress.map((p, i) => (
-                <Fragment key={p.name}>
+                <Fragment key={`${p.name}-${i}`}>
                   {i > 0 && ", "}
                   <ProjectName name={p.name} slug={p.slug} login={person.login} />
                 </Fragment>

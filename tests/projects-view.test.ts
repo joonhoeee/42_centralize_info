@@ -2,6 +2,10 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ProjectsCard } from "@/components/ProjectsCard";
 import type { ProjectGroup } from "@/lib/types";
+import { duplicateKeys } from "./fixtures/keys";
+
+// So the card can be called as a plain function and its element tree inspected; rendering is unaffected.
+vi.mock("react", async (original) => ({ ...(await original<typeof import("react")>()), useState: <T,>(v: T) => [v, () => {}] }));
 
 const group: ProjectGroup = {
   cursusId: 21,
@@ -47,4 +51,9 @@ test("each tile's name opens that person's project page on intra; no slug → pl
   expect(out).toContain('<span class="ptile-name">ft_printf</span>');
   const trail = out.slice(out.indexOf('class="ptrail"'), out.indexOf("</ol>"));
   expect(trail).not.toContain("<a");
+});
+
+test("the same project in progress twice gets two distinct keys", () => {
+  const twice = { ...group, inProgress: [group.inProgress[0], group.inProgress[0]], finished: [] };
+  expect(duplicateKeys(ProjectsCard({ groups: [twice], login: "alice" }))).toEqual([]);
 });

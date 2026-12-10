@@ -82,8 +82,8 @@ export function ProjectsCard({ groups, login }: { groups: ProjectGroup[]; login:
       )}
 
       <ul className="ptiles">
-        {(group?.inProgress ?? []).map((p) => (
-          <li key={`now-${p.name}`} className="ptile now" title={`${p.name}: in progress`}>
+        {(group?.inProgress ?? []).map((p, i) => (
+          <li key={`now-${p.name}-${i}`} className="ptile now" title={`${p.name}: in progress`}>
             <span className="ptile-name">
               <ProjectName name={p.name} slug={p.slug} login={login} />
             </span>
