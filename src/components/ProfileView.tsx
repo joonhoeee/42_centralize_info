@@ -82,7 +82,7 @@ function Details({ p }: { p: Profile }) {
       </section>
       </div>
 
-      <ProjectsCard groups={p.projectGroups} />
+      <ProjectsCard groups={p.projectGroups} login={p.login} />
     </div>
   );
 }

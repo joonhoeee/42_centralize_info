@@ -40,7 +40,7 @@ export function Dashboard() {
           )}
         </div>
       </div>
-      {me.env && <ProjectsCard groups={me.env.data.projectGroups} />}
+      {me.env && <ProjectsCard groups={me.env.data.projectGroups} login={me.env.data.login} />}
     </div>
   );
 }
