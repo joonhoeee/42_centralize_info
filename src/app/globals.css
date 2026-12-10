@@ -190,8 +190,15 @@ dialog.details::backdrop { background: rgba(0, 0, 0, 0.45); }
 .floor-counts { font-size: 13px; font-weight: 400; }
 .credit { margin: 8px 0 0; font-size: 12px; }
 /* Drawings and empty seats stay light in both themes, so no theme variable here. */
-.seat { fill: silver; fill-opacity: 0.9; stroke: none; }
-.seat.taken { fill-opacity: 1; }
+/* Floors are drawn from the seats alone: cluster rooms, desks per row, seats on top. */
+.room { fill: color-mix(in srgb, var(--text) 5%, transparent); stroke: color-mix(in srgb, var(--text) 14%, transparent); stroke-width: 1.5; }
+.room-tab { fill: color-mix(in srgb, var(--text) 9%, var(--card)); stroke: color-mix(in srgb, var(--text) 14%, transparent); stroke-width: 1.5; }
+.room-number { font-family: var(--font-num); font-size: 22px; font-weight: 600; text-anchor: middle; fill: var(--text); }
+.desk { fill: color-mix(in srgb, var(--text) 7%, transparent); }
+.row-tag rect { fill: var(--card); stroke: color-mix(in srgb, var(--text) 18%, transparent); stroke-width: 1; }
+.row-tag text { font-family: var(--font-num); font-size: 12px; text-anchor: middle; fill: var(--muted); }
+.seat { fill: none; stroke: color-mix(in srgb, var(--text) 35%, transparent); stroke-width: 1.5; }
+.seat.taken { stroke: none; }
 .seat-initials { fill: #fff; font-size: 19px; font-weight: 600; text-anchor: middle; text-transform: uppercase; }
 .seat-mine { fill: none; stroke: var(--accent); stroke-width: 4; }
 

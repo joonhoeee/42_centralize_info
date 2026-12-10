@@ -3,7 +3,6 @@
     {
       "id": "GF",
       "name": "182/181/180, GF",
-      "image": "/floors/182-181-180GF.svg",
       "width": 1055,
       "height": 567,
       "seat": {
@@ -176,7 +175,6 @@
     {
       "id": "1F",
       "name": "182/181/180, 1F",
-      "image": "/floors/182-181-1801F.svg",
       "width": 1056,
       "height": 524,
       "seat": {
@@ -470,7 +468,6 @@
     {
       "id": "2F",
       "name": "190/191, GF",
-      "image": "/floors/190-191GF.svg",
       "width": 1056,
       "height": 565,
       "seat": {
@@ -630,7 +627,6 @@
     {
       "id": "3F",
       "name": "190/191, 1F",
-      "image": "/floors/190-1911F.svg",
       "width": 1056,
       "height": 531,
       "seat": {

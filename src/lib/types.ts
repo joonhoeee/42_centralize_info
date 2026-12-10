@@ -3,8 +3,7 @@ export type Seat = { host: string; x: number; y: number; rotate?: number }; // r
 export type Floor = {
   id: FloorId;
   name: string; // "182/181/180, GF"
-  image: string; // "/floors/182-181-180GF.svg"
-  width: number; // the drawing's size, also the SVG viewBox
+  width: number; // the coordinate space seat positions are given in
   height: number;
   seat: { w: number; h: number };
   seats: Seat[];

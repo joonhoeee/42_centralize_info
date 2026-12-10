@@ -27,11 +27,11 @@ test("same login on two hosts counts twice", () => {
 });
 
 test("each floor has its name, picture and drawing size", () => {
-  expect(FLOORS.map((f) => [f.id, f.name, f.image, f.width, f.height])).toEqual([
-    ["GF", "182/181/180, GF", "/floors/182-181-180GF.svg", 1055, 567],
-    ["1F", "182/181/180, 1F", "/floors/182-181-1801F.svg", 1056, 524],
-    ["2F", "190/191, GF", "/floors/190-191GF.svg", 1056, 565],
-    ["3F", "190/191, 1F", "/floors/190-1911F.svg", 1056, 531],
+  expect(FLOORS.map((f) => [f.id, f.name, f.width, f.height])).toEqual([
+    ["GF", "182/181/180, GF", 1055, 567],
+    ["1F", "182/181/180, 1F", 1056, 524],
+    ["2F", "190/191, GF", 1056, 565],
+    ["3F", "190/191, 1F", 1056, 531],
   ]);
 });
 

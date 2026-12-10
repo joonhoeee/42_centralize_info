@@ -11,10 +11,10 @@ const html = (list: ReturnType<typeof occ>[] | null, me: { login: string; host: 
     error: null, me, now: NOW,
   }));
 
-test("all four floors are drawn at once, each on its own picture, with no tabs", () => {
+test("all four floors are drawn at once from our own shapes, with no tabs and no borrowed pictures", () => {
   const out = html([]);
   expect(out.match(/<svg/g)).toHaveLength(4);
-  for (const file of ["182-181-180GF", "182-181-1801F", "190-191GF", "190-1911F"]) expect(out).toContain(`href="/floors/${file}.svg"`);
+  expect(out).not.toContain("/floors/");
   for (const name of ["182/181/180, GF", "182/181/180, 1F", "190/191, GF", "190/191, 1F"]) expect(out).toContain(name);
   expect(out).not.toContain('role="tab"');
   expect(out.match(/class="seat"/g)).toHaveLength(149);
@@ -22,10 +22,10 @@ test("all four floors are drawn at once, each on its own picture, with no tabs",
 
 test("each floor heading counts people and free seats", () => {
   const out = html([occ("u82z05s02", "alice"), occ("u82z05s02", "carol"), occ("u81z08s01", "bob")]);
-  expect(out).toContain("🙂 2 🪑 31"); // GF: two sessions on one seat
-  expect(out).toContain("🙂 1 🪑 54"); // 1F
-  expect(out).toContain("🙂 0 🪑 29");
-  expect(out).toContain("🙂 0 🪑 33");
+  expect(out).toContain("2 here, 31 free"); // GF: two sessions on one seat
+  expect(out).toContain("1 here, 54 free"); // 1F
+  expect(out).toContain("0 here, 29 free");
+  expect(out).toContain("0 here, 33 free");
   expect(out).toContain("3 in clusters now");
 });
 
@@ -59,17 +59,24 @@ test("a tilted seat turns around its own centre", () => {
 test("a session on an unknown machine is listed under the map", () => {
   const out = html([occ("u99z01s01", "dave")]);
   expect(out).toContain("Not on map: dave @ u99z01s01");
-  expect(out).toContain("🙂 0 🪑 32");
+  expect(out).toContain("0 here, 32 free");
 });
 
 test("before anything has loaded the floors and empty seats are still there", () => {
   const out = html(null);
   expect(out.match(/<svg/g)).toHaveLength(4);
   expect(out.match(/class="seat"/g)).toHaveLength(149);
-  expect(out).toContain("🙂 0 🪑 55");
+  expect(out).toContain("0 here, 55 free");
   expect(out).not.toContain("in clusters now");
 });
 
-test("the floor plans are credited", () => {
-  expect(html([])).toContain("Floor plans from locatepeer.vercel.app");
+test("each floor shows its clusters as numbered rooms and its rows by host name", () => {
+  const out = html([]);
+  expect(out.match(/data-cluster=/g)).toHaveLength(9);
+  expect(out).toMatch(/class="room-number"[^>]*>180</);
+  expect(out).toContain(">z05<");
+});
+
+test("the seat positions are credited", () => {
+  expect(html([])).toContain("Seat positions from locatepeer.vercel.app");
 });

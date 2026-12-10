@@ -1,5 +1,6 @@
 "use client";
 
+import { clustersOf, rowsOf, viewBoxOf } from "@/lib/floorplan";
 import { FLOORS, countByFloor, unmapped } from "@/lib/layout";
 import type { ApiError, Envelope, Floor, Occupant, Seat } from "@/lib/types";
 import { freeSeats, seatsWithOccupants, tileHue } from "@/lib/view";
@@ -66,19 +67,36 @@ export function ClusterMap({ env, error, me, now }: Props) {
             <section key={floor.id} className="floor-card">
               <h2 className="floor-name">
                 {floor.name}{" "}
-                <span className="floor-counts muted" title={`Total ${total} seats; ${total - free} occupied; ${free} available`} aria-label={`Total ${total} seats; ${total - free} occupied; ${free} available`}>
-                  {`🙂 ${people} 🪑 ${free}`}
-                </span>
+                <span className="floor-counts muted" title={`${total} seats, ${total - free} taken`}>{`${people} here, ${free} free`}</span>
               </h2>
-              <svg viewBox={`0 0 ${floor.width} ${floor.height}`} className="floor" role="img" aria-label={`Cluster map, ${floor.name}`}>
+              <svg viewBox={viewBoxOf(floor).join(" ")} className="floor" role="img" aria-label={`Cluster map, ${floor.name}`}>
                 <defs>
                   <clipPath id={`seat-clip-${floor.id}`} clipPathUnits="objectBoundingBox">
                     <rect width="1" height="1" rx="0.22" ry={0.22 * (floor.seat.w / floor.seat.h)} />
                   </clipPath>
                 </defs>
-                <image href={floor.image} width={floor.width} height={floor.height} />
+                {clustersOf(floor).map(({ name, box }) => (
+                  <g key={name} data-cluster={name}>
+                    <rect {...box} rx={18} className="room" />
+                    <path className="room-tab" d={`M${box.x + 22} ${box.y + 1}v-26a10 10 0 0 1 10-10h64a10 10 0 0 1 10 10v26`} />
+                    <text className="room-number" x={box.x + 64} y={box.y - 6}>
+                      {name}
+                    </text>
+                  </g>
+                ))}
+                {rowsOf(floor).map((row) => (
+                  <rect key={row.cluster + row.name} {...row.box} rx={8} className="desk" transform={row.rotate ? `rotate(${row.rotate})` : undefined} />
+                ))}
                 {seatsWithOccupants(floor, occupants).map(({ seat, occupants: here }) => (
                   <SeatShape key={seat.host} floor={floor} seat={seat} occupants={here} mine={!!me && here.some((o) => o.login === me.login)} />
+                ))}
+                {rowsOf(floor).map((row) => (
+                  <g key={row.cluster + row.name} className="row-tag" transform={row.rotate ? `rotate(${row.rotate})` : undefined}>
+                    <rect x={row.box.x} y={row.box.y + row.box.height - 2} width={34} height={17} rx={5} />
+                    <text x={row.box.x + 17} y={row.box.y + row.box.height + 7} dominantBaseline="central">
+                      {row.name}
+                    </text>
+                  </g>
                 ))}
               </svg>
             </section>
@@ -91,7 +109,7 @@ export function ClusterMap({ env, error, me, now }: Props) {
         </p>
       )}
       <p className="muted credit">
-        <a href="https://locatepeer.vercel.app/">Floor plans from locatepeer.vercel.app</a>
+        <a href="https://locatepeer.vercel.app/">Seat positions from locatepeer.vercel.app</a>
       </p>
       <CardStatus env={env} error={error} now={now} />
     </section>
