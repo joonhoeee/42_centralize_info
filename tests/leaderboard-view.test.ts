@@ -10,11 +10,49 @@ vi.mock("next/link", () => ({
 const draw = (board: Board) => renderToStaticMarkup(createElement(BoardTable, { board }));
 const entry = (rank: number, login: string, label: string, extra = {}) => ({ rank, login, label, hard: false, mine: false, ...extra });
 
-test("each row: rank, the login linking to that student's profile, and the score", () => {
+/** The podium's spots, in list order: medal, rank text, login, score, and whether it is marked as yours. */
+const podium = (out: string) =>
+  [...(out.match(/<ol class="podium"[^>]*>(.*?)<\/ol>/)?.[1] ?? "").matchAll(/<li class="podium-spot" ([^>]*)>(.*?)<\/li>/g)].map(([, attrs, inner]) => ({
+    medal: attrs.match(/data-medal="(\w+)"/)?.[1],
+    rank: inner.match(/<span class="podium-plinth"><span class="sr-only">Rank <\/span>(\d+)<\/span>/)?.[1],
+    login: inner.match(/<a href="\/u\/(\w+)">/)?.[1],
+    score: inner.match(/<span class="podium-score">([^<]+)<\/span>/)?.[1],
+    mine: attrs.includes('data-mine="true"') && inner.includes('<span class="podium-you">you</span>'),
+  }));
+
+test("the top three stand on the podium in rank order, each with a medal, the rank and the score", () => {
+  const out = draw({ game: "wordle", puzzle: 1000, today: 1000, title: "Puzzle #1000", entries: [entry(1, "bob", "2/6"), entry(2, "carol", "3/6"), entry(3, "dave", "4/6")] });
+  expect(podium(out)).toEqual([
+    { medal: "gold", rank: "1", login: "bob", score: "2/6", mine: false },
+    { medal: "silver", rank: "2", login: "carol", score: "3/6", mine: false },
+    { medal: "bronze", rank: "3", login: "dave", score: "4/6", mine: false },
+  ]);
+  expect(out).toContain('<ol class="podium" aria-label="Top three">');
+  expect(out).not.toContain('<ol class="board"'); // nobody past third, so no list below
+});
+
+test("your own spot on the podium is marked as you, and only yours", () => {
   const out = draw({ game: "wordle", puzzle: 1000, today: 1000, title: "Puzzle #1000", entries: [entry(1, "bob", "2/6", { hard: true }), entry(2, "alice", "4/6", { mine: true })] });
-  expect(out).toContain('<span class="board-rank">1</span><a href="/u/bob">bob</a><span class="tag">hard</span><span class="board-score">2/6</span>');
-  expect(out).toContain('<li class="board-mine"><span class="board-rank">2</span><a href="/u/alice">alice</a><span class="board-score">4/6</span>');
+  expect(podium(out).map((p) => p.mine)).toEqual([false, true]);
+  expect(out.match(/podium-you/g)).toHaveLength(1);
+  expect(out).toContain('<span class="podium-more"><span class="tag">hard</span></span>');
+});
+
+test("fourth place and below are rows under the podium: rank, the login linking to the profile, and the score", () => {
+  const out = draw({
+    game: "wordle", puzzle: 1000, today: 1000, title: "Puzzle #1000",
+    entries: [entry(1, "bob", "2/6"), entry(2, "carol", "3/6"), entry(3, "dave", "4/6"), entry(4, "alice", "5/6", { mine: true, hard: true }), entry(5, "erin", "6/6")],
+  });
+  expect(podium(out).map((p) => p.login)).toEqual(["bob", "carol", "dave"]);
+  expect(out).toContain('<ol class="board" aria-label="Everyone else">');
+  expect(out).toContain('<li class="board-mine"><span class="board-rank">4</span><a href="/u/alice">alice</a><span class="sr-only">(you)</span><span class="tag">hard</span><span class="board-score">5/6</span></li>');
+  expect(out).toContain('<li><span class="board-rank">5</span><a href="/u/erin">erin</a><span class="board-score">6/6</span></li>');
   expect(out.match(/board-mine/g)).toHaveLength(1);
+});
+
+test("a tie shares the rank and the medal", () => {
+  const out = draw({ game: "wordle", puzzle: 1000, today: 1000, title: "Puzzle #1000", entries: [entry(1, "bob", "2/6"), entry(1, "carol", "2/6"), entry(3, "dave", "4/6")] });
+  expect(podium(out).map((p) => `${p.medal} ${p.rank} ${p.login}`)).toEqual(["gold 1 bob", "gold 1 carol", "bronze 3 dave"]);
 });
 
 test("an empty board says so, in words that fit the day", () => {
