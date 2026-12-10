@@ -37,7 +37,7 @@ test("toMe on a full user", () => {
     grade: "Cadet",
     cursusName: "42cursus",
     core: { beginAt: "2026-08-01T00:00:00.000Z", ended: false },
-    inProgress: ["A-Maze-ing"],
+    inProgress: [{ name: "A-Maze-ing", slug: "a-maze-ing" }],
     evalPoints: 10,
     wallet: 175,
     host: "u82z05s02",
@@ -106,7 +106,7 @@ test("toProfile groups projects by cursus", () => {
   const groups = toProfile(full).projectGroups;
   expect(groups.map((g) => g.cursusName)).toEqual(["42cursus", "C Piscine"]);
   expect(groups[0].finished.map((f) => f.name)).toEqual(["ft_printf", "Libft"]);
-  expect(groups[0].inProgress).toEqual(["A-Maze-ing"]);
+  expect(groups[0].inProgress).toEqual([{ name: "A-Maze-ing", slug: "a-maze-ing" }]);
 });
 
 test("mainCursusId: the cursus whose level is shown", () => {

@@ -12,7 +12,7 @@ export type Occupant = { host: string; login: string; photo: string | null; sinc
 /** A cadet as Find Peers shows them. */
 export type Peer = { login: string; photo: string | null };
 /** One project and the active cadets on it now. */
-export type PeerGroup = { project: string; cadets: Peer[] };
+export type PeerGroup = { project: string; slug?: string; cadets: Peer[] };
 export type UpcomingItem = {
   kind: "event" | "exam";
   id: number;
@@ -38,7 +38,7 @@ export type Me = {
   grade: string | null;
   cursusName: string | null;
   core: Core | null;
-  inProgress: string[];
+  inProgress: ProjectRef[];
   evalPoints: number;
   wallet: number;
   host: string | null;
@@ -51,9 +51,11 @@ export type Me = {
 };
 /** The student's 42cursus (the common core): when it began, and whether 42 has closed it. Null for anyone not in it. */
 export type Core = { beginAt: string; ended: boolean };
-export type FinishedProject = { name: string; mark: number | null; passed: boolean; markedAt: string | null };
+/** A project by name, with 42's slug for its intra page when 42 sent one. */
+export type ProjectRef = { name: string; slug?: string };
+export type FinishedProject = ProjectRef & { mark: number | null; passed: boolean; markedAt: string | null };
 /** One cursus's projects on a profile. */
-export type ProjectGroup = { cursusId: number; cursusName: string; inProgress: string[]; finished: FinishedProject[] };
+export type ProjectGroup = { cursusId: number; cursusName: string; inProgress: ProjectRef[]; finished: FinishedProject[] };
 export type Profile = {
   login: string;
   fullName: string;
@@ -67,7 +69,7 @@ export type Profile = {
   wallet: number;
   evalPoints: number;
   skills: { name: string; level: number }[];
-  inProgress: string[];
+  inProgress: ProjectRef[];
   finished: FinishedProject[];
   /** The same projects split by cursus, 42cursus first. */
   projectGroups: ProjectGroup[];

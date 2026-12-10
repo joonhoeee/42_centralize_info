@@ -1,4 +1,5 @@
 import { toPeers } from "@/lib/ft/trim";
+import { filterPeers } from "@/lib/view";
 
 const via = (src: string) => `/api/photo?src=${encodeURIComponent(src)}`;
 const cadet = (id: number, login: string, small?: string) => ({ user: { id, login, image: small ? { versions: { small } } : null } });
@@ -29,4 +30,10 @@ test("a cadet on two projects appears in both; two rows for one project count on
     { project: "cub3d", cadets: [{ login: "alice", photo: null }] },
     { project: "minishell", cadets: [{ login: "alice", photo: null }] },
   ]);
+});
+
+test("each group keeps the project's slug, and filtering by login keeps it too", () => {
+  const groups = toPeers(cadets, [{ ...pu(1, "minishell"), project: { name: "minishell", slug: "42cursus-minishell" } }]);
+  expect(groups[0].slug).toBe("42cursus-minishell");
+  expect(filterPeers(groups, groups[0].cadets[0].login)[0].slug).toBe("42cursus-minishell");
 });

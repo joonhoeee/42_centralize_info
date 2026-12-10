@@ -68,7 +68,8 @@
    "final_mark": 100,
    "marked_at": "2026-09-01T00:00:00.000Z",
    "project": {
-    "name": "Libft"
+    "name": "Libft",
+    "slug": "libft"
    },
    "cursus_ids": [
     21
@@ -80,7 +81,8 @@
    "final_mark": 42,
    "marked_at": "2026-10-01T00:00:00.000Z",
    "project": {
-    "name": "ft_printf"
+    "name": "ft_printf",
+    "slug": "ft_printf"
    },
    "cursus_ids": [
     21
@@ -92,7 +94,8 @@
    "final_mark": null,
    "marked_at": null,
    "project": {
-    "name": "A-Maze-ing"
+    "name": "A-Maze-ing",
+    "slug": "a-maze-ing"
    },
    "cursus_ids": [
     21
@@ -104,7 +107,8 @@
    "final_mark": null,
    "marked_at": null,
    "project": {
-    "name": "Python Modules"
+    "name": "Python Modules",
+    "slug": "python-modules"
    },
    "cursus_ids": [
     21

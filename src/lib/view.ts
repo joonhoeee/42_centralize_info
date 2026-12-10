@@ -139,6 +139,6 @@ export function filterPeers(groups: PeerGroup[], query: string): PeerGroup[] {
   const q = query.trim().toLowerCase();
   if (!q) return groups;
   return groups
-    .map((g) => ({ project: g.project, cadets: g.cadets.filter((c) => c.login.includes(q)) }))
+    .map((g) => ({ ...g, cadets: g.cadets.filter((c) => c.login.includes(q)) }))
     .filter((g) => g.cadets.length > 0);
 }

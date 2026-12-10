@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 /** The signed-in person's own status, plus which upcoming events and exams they are registered for. */
 export function GET() {
   return guarded(({ userId, login }) =>
-    cached(`me:${login}`, TEN_MINUTES, async () => {
+    cached(`me:v2:${login}`, TEN_MINUTES, async () => {
       const user = await ft.get<unknown>(`/users/${login}`);
       const eventIds = (await loadUpcoming()).data.filter((i) => i.kind === "event").map((i) => i.id);
       const registrations = eventIds.length

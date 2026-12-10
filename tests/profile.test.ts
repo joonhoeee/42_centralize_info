@@ -39,7 +39,7 @@ test("splitProjects keeps failed ones and orders finished newest first", () => {
     p("group", "searching_a_group", null, null, null),
     p("parent", "parent", null, null, null),
   ]);
-  expect(r.inProgress).toEqual(["doing", "waiting", "group"]);
+  expect(r.inProgress.map((x) => x.name)).toEqual(["doing", "waiting", "group"]);
   expect(r.finished).toEqual([
     { name: "fail", mark: 42, passed: false, markedAt: "2026-10-01T00:00:00Z" },
     { name: "old-pass", mark: 100, passed: true, markedAt: "2026-09-01T00:00:00Z" },
@@ -47,6 +47,13 @@ test("splitProjects keeps failed ones and orders finished newest first", () => {
 });
 
 import { groupProjects, matchPeople, searchText, withAllSkills } from "@/lib/profile";
+
+test("splitProjects keeps 42's slug on in-progress and finished projects; none sent → none kept", () => {
+  const row = (name: string, status: string, slug?: string) => ({ status, "validated?": true, final_mark: 100, marked_at: "2026-10-01T00:00:00Z", project: { name, slug } });
+  const r = splitProjects([row("minishell", "in_progress", "42cursus-minishell"), row("Libft", "finished", "libft"), row("Old", "finished")]);
+  expect(r.inProgress).toEqual([{ name: "minishell", slug: "42cursus-minishell" }]);
+  expect(r.finished.map((f) => f.slug)).toEqual(["libft", undefined]);
+});
 
 test("withAllSkills: every skill of the cursus, with 0 for the ones not started, sorted by name", () => {
   expect(withAllSkills([{ name: "Rigor", level: 2.5 }, { name: "Unix", level: 1 }], ["Web", "Rigor", "Algorithms & AI", "Unix"])).toEqual([
@@ -88,7 +95,7 @@ test("groupProjects: one group per cursus, 42cursus first then the most recently
     cursusList,
   );
   expect(groups.map((g) => [g.cursusId, g.cursusName])).toEqual([[21, "42cursus"], [66, "C-Piscine-Reloaded"], [9, "C Piscine"]]);
-  expect(groups[0].inProgress).toEqual(["A-Maze-ing"]);
+  expect(groups[0].inProgress.map((x) => x.name)).toEqual(["A-Maze-ing"]);
   expect(groups[0].finished.map((f) => [f.name, f.passed])).toEqual([["ft_printf", false], ["Libft", true]]);
   expect(groups[1]).toMatchObject({ inProgress: [], finished: [] });
   expect(groups[2].finished.map((f) => f.name)).toEqual(["Shell 00"]);

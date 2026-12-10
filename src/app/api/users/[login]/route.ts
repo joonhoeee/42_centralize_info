@@ -14,7 +14,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ login: string 
     async () => {
       const login = cleanLogin(raw);
       if (!login) return errorResponse("notfound", raw);
-      return cached(`user:${login}`, TEN_MINUTES, async () => {
+      return cached(`user:v2:${login}`, TEN_MINUTES, async () => {
         const user = await ft.get<unknown>(`/users/${login}`);
         return toProfile(user, await loadSkillNames(mainCursusId(user)));
       });

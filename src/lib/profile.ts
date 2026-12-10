@@ -1,4 +1,4 @@
-import type { FinishedProject, ProjectGroup, Suggestion } from "./types";
+import type { FinishedProject, ProjectGroup, ProjectRef, Suggestion } from "./types";
 
 /** A projects_users entry as the 42 API returns it (only the fields we use). */
 export type RawProjectUser = {
@@ -7,7 +7,7 @@ export type RawProjectUser = {
   final_mark: number | null;
   marked_at: string | null;
   cursus_ids?: number[];
-  project: { name: string };
+  project: { name: string; slug?: string };
 };
 
 /** Tidy what someone typed into the search box. Null means "not a possible login". */
@@ -36,11 +36,11 @@ export function pickCursus<T extends { cursus_id: number; begin_at: string }>(li
 
 export const IN_PROGRESS = new Set(["in_progress", "waiting_for_correction", "searching_a_group"]);
 
-export function splitProjects(list: RawProjectUser[]): { inProgress: string[]; finished: FinishedProject[] } {
-  const inProgress = list.filter((p) => IN_PROGRESS.has(p.status)).map((p) => p.project.name);
+export function splitProjects(list: RawProjectUser[]): { inProgress: ProjectRef[]; finished: FinishedProject[] } {
+  const inProgress = list.filter((p) => IN_PROGRESS.has(p.status)).map((p) => ({ name: p.project.name, slug: p.project.slug }));
   const finished = list
     .filter((p) => p.status === "finished")
-    .map((p) => ({ name: p.project.name, mark: p.final_mark, passed: p["validated?"] === true, markedAt: p.marked_at }))
+    .map((p) => ({ name: p.project.name, slug: p.project.slug, mark: p.final_mark, passed: p["validated?"] === true, markedAt: p.marked_at }))
     .sort((a, b) => (b.markedAt ?? "").localeCompare(a.markedAt ?? ""));
   return { inProgress, finished };
 }

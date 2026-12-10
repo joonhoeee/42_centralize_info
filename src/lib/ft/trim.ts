@@ -149,7 +149,7 @@ export function toSuggestions(raw: unknown[]): Person[] {
 const EXAM = /\bexam\b/i;
 
 type RawCadet = { user: { id: number; login: string; image?: RawImage } };
-type RawCurrentProject = { status: string; cursus_ids?: number[]; project: { name: string }; user: { id: number } };
+type RawCurrentProject = { status: string; cursus_ids?: number[]; project: { name: string; slug?: string }; user: { id: number } };
 
 /**
  * Active cadets grouped under the 42cursus project each is on now: projects A→Z, logins A→Z inside a group.
@@ -158,14 +158,16 @@ type RawCurrentProject = { status: string; cursus_ids?: number[]; project: { nam
  */
 export function toPeers(cadets: unknown[], projectsUsers: unknown[]): PeerGroup[] {
   const byId = new Map<number, Peer>((cadets as RawCadet[]).map((c) => [c.user.id, { login: c.user.login, photo: photo(c.user.image, "small") }]));
-  const groups = new Map<string, Map<string, Peer>>();
+  const groups = new Map<string, { slug?: string; members: Map<string, Peer> }>();
   for (const row of projectsUsers as RawCurrentProject[]) {
     const peer = byId.get(row.user.id);
     if (!peer || !IN_PROGRESS.has(row.status) || !row.cursus_ids?.includes(21) || EXAM.test(row.project.name)) continue;
-    if (!groups.has(row.project.name)) groups.set(row.project.name, new Map());
-    groups.get(row.project.name)!.set(peer.login, peer);
+    if (!groups.has(row.project.name)) groups.set(row.project.name, { members: new Map() });
+    const group = groups.get(row.project.name)!;
+    group.slug ??= row.project.slug;
+    group.members.set(peer.login, peer);
   }
   return [...groups]
-    .map(([project, members]) => ({ project, cadets: [...members.values()].sort((a, b) => a.login.localeCompare(b.login)) }))
+    .map(([project, { slug, members }]) => ({ project, ...(slug ? { slug } : {}), cadets: [...members.values()].sort((a, b) => a.login.localeCompare(b.login)) }))
     .sort((a, b) => a.project.localeCompare(b.project, "en", { sensitivity: "base" }));
 }
