@@ -75,3 +75,5 @@ export type Suggestion = { login: string; fullName: string };
 export type Envelope<T> = { data: T; fetchedAt: number; stale: boolean; staleReason?: ErrorKind };
 export type ErrorKind = "secret" | "notfound" | "ratelimit" | "upstream" | "network" | "session" | "refused";
 export type ApiError = { error: { kind: ErrorKind; message: string } };
+/** The Projects page: the 42cursus roadmap (null when not in 42cursus) and any other cursus as a plain list. */
+export type ProjectsPayload = { roadmap: import("./projects/roadmap").Roadmap | null; others: import("./projects/roadmap").PlainList[] };
