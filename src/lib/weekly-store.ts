@@ -2,7 +2,7 @@
 // Each game has its own Postgres table at Neon (DATABASE_URL), all of the same shape, created on first use.
 import { neon } from "@neondatabase/serverless";
 
-/** `rows` is the game's second number: rows cleared in 42 Stack, round reached in Black Hole Run. */
+/** `rows` is the game's second number: rows cleared in 42 Stack, round reached in Black Hole Run, accuracy (%) in Moulinette Rush. */
 export type WeeklyRow = { login: string; score: number; rows: number; plays: number; at: number };
 export type WeeklyStore = {
   /** Everyone's best score for one week, in no particular order. */
@@ -12,7 +12,7 @@ export type WeeklyStore = {
 };
 
 // Table names go into the SQL text itself, so they come only from this list and never from a request.
-type Table = "stack_scores" | "run_scores";
+type Table = "stack_scores" | "run_scores" | "rush_scores";
 const stores = new Map<Table, WeeklyStore>();
 
 function neonStore(url: string, table: Table): WeeklyStore {

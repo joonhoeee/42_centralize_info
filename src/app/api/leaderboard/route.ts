@@ -4,10 +4,12 @@ import { rank, scoreLabel, todaysPuzzle } from "@/lib/games/rank";
 import { scoreStore, type ScoreStore } from "@/lib/games/store";
 import type { BoardGame } from "@/lib/games/boards";
 import { runStore } from "@/lib/run/store";
+import { rushStore } from "@/lib/rush/store";
 import { requireSession } from "@/lib/session";
 import { weekOf, weekTitle } from "@/lib/stack/rules";
 import { stackStore } from "@/lib/stack/store";
 import { chessStore } from "@/lib/chess/store";
+import type { WeeklyRow } from "@/lib/weekly-store";
 import { settled } from "@/lib/chess/load";
 import { PROVISIONAL_UNDER } from "@/lib/chess/rating";
 
@@ -15,7 +17,7 @@ export const dynamic = "force-dynamic";
 
 export type BoardEntry = { rank: number; login: string; label: string; hard: boolean; mine: boolean };
 /**
- * One game's board for one puzzle, or for one week of 42 Stack or Black Hole Run (then `puzzle` and `today` are week numbers).
+ * One game's board for one puzzle, or for one week of one of the dashboard's own weekly games (then `puzzle` and `today` are week numbers).
  * `puzzle` is null when nothing has ever been posted and today's number is unknown. `title` names what is shown.
  */
 export type Board = { game: BoardGame; puzzle: number | null; today: number | null; title: string | null; entries: BoardEntry[] };
@@ -37,8 +39,13 @@ async function withStore(handler: (login: string, store: ScoreStore) => Promise<
   }
 }
 
-/** The dashboard's own games, ranked by the week, and where each keeps its scores. */
-const WEEKLY = { stack: stackStore, run: runStore };
+/** The dashboard's own games, ranked by the week: where each keeps its scores, and how a score reads on the board. */
+const points = (r: WeeklyRow) => `${r.score.toLocaleString("en-US")} pts`;
+const WEEKLY = {
+  stack: { store: stackStore, label: points },
+  run: { store: runStore, label: points },
+  rush: { store: rushStore, label: (r: WeeklyRow) => `${r.score} wpm · ${r.rows}%` },
+};
 type WeeklyGame = keyof typeof WEEKLY;
 const isWeekly = (game: unknown): game is WeeklyGame => typeof game === "string" && Object.hasOwn(WEEKLY, game);
 
@@ -46,7 +53,7 @@ const isWeekly = (game: unknown): game is WeeklyGame => typeof game === "string"
 async function weeklyBoard(req: Request, game: WeeklyGame): Promise<Response> {
   const session = await requireSession();
   if (!session) return errorResponse("session");
-  const store = WEEKLY[game]();
+  const store = WEEKLY[game].store();
   if (!store) return unavailable();
   try {
     const today = weekOf(Date.now());
@@ -56,7 +63,7 @@ async function weeklyBoard(req: Request, game: WeeklyGame): Promise<Response> {
     const entries: BoardEntry[] = [];
     rows.forEach((r, i) => {
       const rank = i > 0 && rows[i - 1].score === r.score ? entries[i - 1].rank : i + 1;
-      entries.push({ rank, login: r.login, label: `${r.score.toLocaleString("en-US")} pts`, hard: false, mine: r.login === session.login });
+      entries.push({ rank, login: r.login, label: WEEKLY[game].label(r), hard: false, mine: r.login === session.login });
     });
     const board: Board = { game, puzzle: week, today, title: weekTitle(week), entries };
     return Response.json(board);

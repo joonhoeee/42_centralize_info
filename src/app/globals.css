@@ -523,6 +523,111 @@ ul.matches { max-height: 340px; overflow-y: auto; scroll-margin: 12px; }
 @media (max-width: 480px) { .ptiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /*
+ * Moulinette Rush: the passage on the same night-cluster screen. Amber is you (the caret, your score),
+ * violet is Moulinette's clock running down along the top edge, red is a wrong key.
+ */
+:root {
+  --g-red: #ff7b72;
+  --g-pending: #71839c; /* dim, but still 4.5:1 on the screen */
+}
+.rush-page { max-width: 1100px; grid-template-columns: minmax(0, 1fr) minmax(220px, 280px); gap: 32px; align-items: start; }
+.rush-game { position: relative; min-width: 0; }
+.rush-screen { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; border-radius: 14px; background: var(--screen); color: var(--screen-ink); box-shadow: inset 0 0 0 1px var(--screen-line), 0 18px 40px -24px rgb(15 26 42 / 0.7); transition: box-shadow 160ms ease-out; }
+/* The hidden field has focus (phone keyboard up, or tabbed into): the screen shows it. */
+.rush-game[data-focused] .rush-screen { box-shadow: inset 0 0 0 2px var(--g-teal), 0 18px 40px -24px rgb(15 26 42 / 0.7); }
+.rush-screen :focus-visible { outline-color: var(--g-teal); }
+.rush-screen > * { grid-column: 1; }
+.rush-clock { grid-row: 1; } .rush-top { grid-row: 2; } .rush-view { grid-row: 3; }
+
+/* Moulinette's clock: a violet line that drains from the right as time runs out. */
+.rush-clock { height: 4px; background: var(--screen-line); }
+.rush-clock::after { content: ""; display: block; height: 100%; background: var(--g-hole); transform: scaleX(var(--left, 1)); transform-origin: left; transition: transform 100ms linear; }
+
+.rush-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 14px 24px 0; font-size: var(--fs-s); color: var(--screen-muted); }
+.rush-top p { margin: 0; }
+.rush-game[data-status="ready"] .rush-prompt { color: var(--screen-ink); }
+.rush-top-time { display: none; font: 500 var(--fs-t)/1 var(--font-num); font-variant-numeric: tabular-nums; color: var(--screen-ink); }
+.rush-prompt-tap, .rush-touch-only { display: none; }
+
+/* Three lines of the passage show; the one being typed stays on the second once the first is done. */
+.rush-view { --rush-fs: clamp(var(--fs-t), 1rem + 0.7vw, 26px); font: 400 var(--rush-fs)/1.7 var(--font-num); height: 5.1em; margin: 12px 24px 22px; overflow: hidden; }
+.rush-passage { position: relative; margin: 0; transform: translateY(var(--shift, 0px)); transition: transform 180ms ease-out; cursor: text; overflow-wrap: normal; font-variant-ligatures: none; }
+.rush-letter { color: var(--g-pending); }
+.rush-letter[data-state="correct"] { color: var(--screen-ink); }
+/* Not colour alone: a wrong letter is underlined, a letter past the word's end struck through, a skipped one dotted. */
+.rush-letter[data-state="incorrect"] { color: var(--g-red); text-decoration: underline 2px; text-underline-offset: 0.22em; }
+.rush-letter[data-state="extra"] { color: color-mix(in srgb, var(--g-red) 72%, var(--screen)); text-decoration: line-through 2px; }
+.rush-letter[data-state="missed"] { text-decoration: underline dotted 2px var(--g-red); text-underline-offset: 0.22em; }
+
+/* The caret: one amber bar that glides to the next letter. It blinks while you wait and holds still while you type. */
+.rush-cursor { position: absolute; left: 0; top: 0; width: 2px; height: var(--h, 1.2em); border-radius: 1px; background: var(--g-amber); opacity: 0; pointer-events: none; transform: translate(calc(var(--x, 0px) - 1px), var(--y, 0px)); transition: transform 90ms ease-out; }
+.rush-cursor[data-ready] { opacity: 1; animation: rush-blink 1.05s steps(1, jump-none) infinite; }
+.rush-cursor[data-typing] { animation: none; }
+@keyframes rush-blink { 50% { opacity: 0; } }
+
+/* Time's up: the passage steps aside and the result takes its place on the same screen. */
+.rush-game[data-status="finished"] :is(.rush-top, .rush-view) { visibility: hidden; }
+.rush-result { grid-row: 2 / 4; grid-column: 1; align-self: start; display: grid; gap: 16px; padding: 18px 24px 22px; }
+.rush-result p { margin: 0; }
+.rush-result-head { font-weight: 600; }
+.rush-result-kind { margin-left: 6px; font-weight: 400; color: var(--screen-muted); }
+.rush-result dl { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 36px; margin: 0; }
+.rush-result dl > div { display: flex; flex-direction: column-reverse; }
+.rush-result dt { font-size: var(--fs-s); color: var(--screen-muted); }
+.rush-result dd { margin: 0; font: 500 28px/1.1 var(--font-num); font-variant-numeric: tabular-nums; }
+.rush-result-wpm dd { font-size: 88px; line-height: 0.9; letter-spacing: -0.04em; color: var(--g-amber); animation: rush-score 320ms ease-out both; }
+@keyframes rush-score { from { opacity: 0; transform: translateY(8px); } }
+.rush-save { font-size: var(--fs-s); color: var(--screen-muted); }
+.rush-save[data-save="ok"] { color: var(--g-teal); }
+.rush-save[data-improved] { font-weight: 600; }
+.rush-save[data-save="error"] { color: var(--g-red); }
+.rush-result-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; font-size: var(--fs-s); color: var(--screen-muted); }
+.rush-result-actions button.primary { background: var(--g-amber); border-color: var(--g-amber); color: var(--screen); padding: 8px 22px; font-size: var(--fs-b); }
+.rush-result-actions a { color: var(--screen-ink); text-underline-offset: 3px; margin-left: auto; }
+
+/* Beside the screen: the numbers, then the run length. 30 seconds is the ranked one. */
+.rush-side { gap: 18px; }
+.game-stat[data-settling] dd { color: var(--muted); }
+.rush-options, .rush-foot { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.rush-durations { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; }
+.rush-durations button { display: flex; flex-direction: column; align-items: center; min-width: 68px; min-height: 48px; padding: 5px 12px; border: 0; border-radius: 7px; font: 500 var(--fs-b)/1.2 var(--font-num); }
+.rush-durations button::after { content: "practice"; font: 400 var(--fs-s)/1.3 var(--font-sans); color: var(--muted); }
+.rush-durations button[data-ranked]::after { content: "ranked"; font-weight: 600; color: var(--accent); }
+.rush-durations button:hover:not([aria-pressed="true"]) { background: color-mix(in srgb, var(--text) 7%, transparent); }
+.rush-durations button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+.rush-durations button[aria-pressed="true"]::after { color: color-mix(in srgb, var(--bg) 78%, var(--text)); }
+.rush-ranked { font-size: var(--fs-s); color: var(--muted); max-width: 32ch; }
+.rush-ranked[data-ranked="true"] { color: var(--accent); }
+.rush-hint { font-size: var(--fs-s); }
+
+/* While a run is on, everything but the clock and the numbers steps back. Pointing at it brings it back. */
+.rush-quiet { transition: opacity 300ms ease; }
+.rush-page[data-status="running"] .rush-quiet { opacity: 0.28; }
+.rush-page[data-status="running"] .rush-quiet:is(:hover, :focus-within) { opacity: 1; }
+
+/* Touch screens have no Tab key and need a tap to bring up the keyboard. */
+@media (hover: none) and (pointer: coarse) {
+  .rush-keys-only { display: none; }
+  .rush-touch-only { display: inline; }
+  .rush-game:not([data-focused]) .rush-prompt-keys { display: none; }
+  .rush-game:not([data-focused]) .rush-prompt-tap { display: inline; }
+}
+@media (max-width: 760px) {
+  .rush-page { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .rush-top-time { display: inline; }
+  .rush-top { padding: 12px 16px 0; }
+  .rush-view { margin: 10px 16px 16px; }
+  .rush-result { padding: 14px 16px 16px; gap: 12px; }
+  .rush-result-wpm { flex-basis: 100%; }
+  .rush-result-wpm dd { font-size: 64px; }
+  .rush-result-actions a { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rush-cursor, .rush-passage, .rush-clock::after, .rush-quiet { transition: none; }
+  .rush-cursor[data-ready], .rush-result-wpm dd { animation: none; }
+}
+
+/*
  * Backgrounds a student can pick (kept in their browser; see src/lib/background.ts).
  * Teal tints the paper. Cluster floor is rows of iMac seats. Black hole is a violet pull in the top corner.
  * A photo is laid under a wash of the page colour so it stays a backdrop, not a poster.
