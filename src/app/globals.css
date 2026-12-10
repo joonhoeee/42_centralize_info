@@ -185,6 +185,10 @@ dialog.details::backdrop { background: rgba(0, 0, 0, 0.45); }
 .floors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 @media (max-width: 1200px) { .floors { grid-template-columns: minmax(0, 1fr); } }
 .map-page { max-width: 1500px; }
+.peer-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.peer-list a { display: block; border-radius: 50%; }
+.peer-list a:hover .avatar { box-shadow: 0 0 0 2px var(--accent); }
+.peer-list a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .floor-card { min-width: 0; }
 .floor-name { margin: 0 0 4px; text-transform: none; letter-spacing: normal; font-size: 16px; font-weight: 700; color: inherit; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
 .floor-counts { font-size: 13px; font-weight: 400; }

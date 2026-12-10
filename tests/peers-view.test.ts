@@ -1,0 +1,29 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { PeerGroups } from "@/components/PeersView";
+import type { PeerGroup } from "@/lib/types";
+
+vi.mock("next/link", () => ({
+  default: ({ href, children, ...rest }: { href: string; children: unknown }) => createElement("a", { href, ...rest }, children as never),
+}));
+
+const draw = (groups: PeerGroup[]) => renderToStaticMarkup(createElement(PeerGroups, { groups }));
+const minishell: PeerGroup = { project: "minishell", cadets: [{ login: "alice", photo: "/api/photo?src=x" }, { login: "bob", photo: null }] };
+
+test("each project is a heading with its count, and each cadet links to their profile", () => {
+  const out = draw([minishell]);
+  expect(out).toContain('minishell <span class="muted">2</span>');
+  expect(out.indexOf('href="/u/alice"')).toBeGreaterThan(-1);
+  expect(out.indexOf('href="/u/bob"')).toBeGreaterThan(out.indexOf('href="/u/alice"'));
+  expect(out).toContain('aria-label="alice"');
+});
+
+test("a cadet without a photo gets the initials tile", () => {
+  const out = draw([minishell]);
+  expect(out).toContain('class="avatar initials"');
+  expect(out).toContain("BO");
+});
+
+test("no groups → the empty message", () => {
+  expect(draw([])).toContain("Nobody is on a project right now.");
+});
