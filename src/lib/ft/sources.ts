@@ -6,6 +6,7 @@ import type { Envelope, Suggestion, UpcomingItem } from "../types";
 
 export const CAMPUS_KL = 34;
 export const TEN_MINUTES = 600_000;
+export const ONE_HOUR = 3_600_000;
 export const ONE_DAY = 86_400_000;
 
 export function loadUpcoming(): Promise<Envelope<UpcomingItem[]>> {
