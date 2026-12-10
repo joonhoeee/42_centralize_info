@@ -40,7 +40,7 @@ test("pieces are text symbols that phones will not turn into emoji", () => {
 test("the chess page opens on one choice: computer or players", () => {
   const out = renderToStaticMarkup(createElement(ChessHome, { login: "alice" }));
   expect(out.match(/<button/g)).toHaveLength(2);
-  expect(out).toContain(">vs Computer</button>");
-  expect(out).toContain(">vs Players</button>");
+  expect(out).toContain("<b>vs Computer</b>");
+  expect(out).toContain("<b>vs Players</b>");
   expect(out).toContain('href="https://github.com/official-stockfish/Stockfish"');
 });

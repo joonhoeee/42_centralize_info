@@ -2,15 +2,15 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { fallMs, hardDrop, move, newGame, rotate, SHAPES, softDrop, tick, view, type Game } from "@/lib/stack/engine";
+import { fallMs, hardDrop, move, newGame, rotate, SHAPES, softDrop, tick, viewWithGhost, type Game } from "@/lib/stack/engine";
 
 type Saved = { kind: "ok" | "error"; text: string };
 
-/** One row of the well or of the "next" preview. Each square is coloured by which shape it came from. */
+/** The well or the "next" preview. Each square is coloured by which shape it came from; a negative number is where the falling shape will land. */
 export function Squares({ cells, className }: { cells: number[][]; className: string }) {
   return (
     <div className={className} style={{ gridTemplateColumns: `repeat(${cells[0].length}, 1fr)` }}>
-      {cells.flatMap((row, r) => row.map((cell, c) => <span key={`${r}-${c}`} className={cell ? `sq sq${cell}` : "sq"} />))}
+      {cells.flatMap((row, r) => row.map((cell, c) => <span key={`${r}-${c}`} className={cell > 0 ? `sq sq${cell}` : cell < 0 ? `sq ghost sq${-cell}` : "sq"} />))}
     </div>
   );
 }
@@ -91,7 +91,7 @@ export function StackGame() {
   }, [game]);
 
   const empty = newGame(0);
-  const cells = game ? view(game) : empty.board;
+  const cells = game ? viewWithGhost(game) : empty.board;
   const button = (label: string, name: string, change: (g: Game) => Game) => (
     <button type="button" aria-label={name} disabled={!playing} onClick={() => act(change)}>
       {label}
@@ -99,8 +99,8 @@ export function StackGame() {
   );
 
   return (
-    <main className="stack stack-page">
-      <section className="card stack-game">
+    <main className="stack stack-page game-page">
+      <section className="stack-game">
         <div className="well-wrap">
           <Squares cells={cells} className="well" />
           {(!game || game.over || paused) && (
@@ -120,15 +120,21 @@ export function StackGame() {
             </div>
           )}
         </div>
-        <div className="stack-side">
-          <h2>42 Stack</h2>
-          <dl className="stack-stats">
-            <dt>Score</dt>
-            <dd>{(game?.score ?? 0).toLocaleString("en-US")}</dd>
-            <dt>Rows</dt>
-            <dd>{game?.rows ?? 0}</dd>
-            <dt>Level</dt>
-            <dd>{game?.level ?? 1}</dd>
+        <div className="stack-side game-side">
+          <h1 className="game-title">42 Stack</h1>
+          <dl className="stack-stats game-stats">
+            <div className="game-stat big">
+              <dt>Score</dt>
+              <dd>{(game?.score ?? 0).toLocaleString("en-US")}</dd>
+            </div>
+            <div className="game-stat">
+              <dt>Rows</dt>
+              <dd>{game?.rows ?? 0}</dd>
+            </div>
+            <div className="game-stat">
+              <dt>Level</dt>
+              <dd>{game?.level ?? 1}</dd>
+            </div>
           </dl>
           <h2>Next</h2>
           <div className="next-box">{game && !game.over && <Squares cells={SHAPES[game.next].map((row) => row.map((c) => (c ? game.next + 1 : 0)))} className="next" />}</div>
@@ -143,9 +149,9 @@ export function StackGame() {
             </p>
           )}
           <p>
-            <Link href="/leaderboard#stack">This week&apos;s leaderboard →</Link>
+            <Link href="/leaderboard#stack">This week&apos;s leaderboard</Link>
           </p>
-          <p className="muted stack-keys">← → move · ↑ turn · ↓ down · space drop · P pause</p>
+          <p className="muted stack-keys">← → move, ↑ turns, ↓ moves down, space drops. P pauses.</p>
         </div>
         <div className="stack-pad">
           {button("←", "Move left", (g) => move(g, -1))}

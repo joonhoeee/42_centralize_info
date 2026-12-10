@@ -19,6 +19,13 @@ export const GLYPHS: Record<string, string> = {
   bN: "♞︎",
   bP: "♟︎",
 };
+/**
+ * The glyph drawn for a piece. Both sides use the solid shapes (the "black" symbols), and the colour comes
+ * from the CSS: fonts draw the outline symbols thin and uneven, the solid ones read clearly at any size.
+ */
+export function pieceGlyph(type: string): string {
+  return GLYPHS["b" + type.toUpperCase()];
+}
 const NAMES: Record<string, string> = { k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" };
 const FILES = "abcdefgh";
 const PROMOTE = ["q", "r", "b", "n"] as const;
@@ -108,7 +115,7 @@ export function Board({ fen, orientation, movable, lastMove, onMove }: Props) {
                     draggable={canMove && piece.color === turn}
                     onDragStart={() => pick(sq)}
                   >
-                    {GLYPHS[piece.color + piece.type.toUpperCase()]}
+                    {pieceGlyph(piece.type)}
                   </span>
                 )}
                 {f === 0 && <span className="coord rank">{rank}</span>}
@@ -130,7 +137,7 @@ export function Board({ fen, orientation, movable, lastMove, onMove }: Props) {
                 setPromoting(null);
               }}
             >
-              <span className={`piece ${turn}`}>{GLYPHS[turn + p.toUpperCase()]}</span>
+              <span className={`piece ${turn}`}>{pieceGlyph(p)}</span>
             </button>
           ))}
           <button type="button" className="link" onClick={() => setPromoting(null)}>

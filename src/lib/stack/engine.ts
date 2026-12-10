@@ -156,3 +156,14 @@ export function view(g: Game): number[][] {
   if (!g.over) g.shape.forEach((row, r) => row.forEach((filled, c) => filled && (cells[g.y + r][g.x + c] = g.id + 1)));
   return cells;
 }
+
+/** The well with the falling shape's landing place marked as a negative number (minus its colour), for the drop outline. */
+export function viewWithGhost(g: Game): number[][] {
+  const cells = view(g);
+  if (g.over) return cells;
+  let y = g.y;
+  while (fits(g.board, g.shape, g.x, y + 1)) y++;
+  if (y === g.y) return cells;
+  g.shape.forEach((row, r) => row.forEach((filled, c) => filled && cells[y + r][g.x + c] === 0 && (cells[y + r][g.x + c] = -(g.id + 1))));
+  return cells;
+}

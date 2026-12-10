@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import type { LobbyList } from "@/app/api/chess/lobbies/route";
 import { LEVELS, type Level } from "@/lib/chess/levels";
 import type { Side } from "@/lib/chess/settings";
+import { pieceGlyph } from "./Board";
 import { ComputerGame, loadComputerGame, type SavedComputerGame } from "./ComputerGame";
 import { Lobbies } from "./Lobbies";
 import { LiveGame } from "./LiveGame";
@@ -45,14 +46,23 @@ export function ChessHome({ login }: { login: string }) {
   return (
     <main className="chess-page">
       {screen.kind === "home" && (
-        <section className="card chess-choice">
+        <section className="chess-choice">
           <h1>Chess</h1>
-          <div className="chess-options">
-            <button type="button" onClick={() => setScreen({ kind: "level" })}>
-              vs Computer
+          <div className="chess-options chess-modes">
+            <button type="button" className="chess-mode" onClick={() => setScreen({ kind: "level" })}>
+              <span className="chess-mode-art" aria-hidden="true">
+                <span className="piece b">{pieceGlyph("k")}</span>
+              </span>
+              <b>vs Computer</b>
+              <span className="muted">Stockfish, at the level you pick. Your game is kept in this browser.</span>
             </button>
-            <button type="button" onClick={() => setScreen({ kind: "players" })}>
-              vs Players
+            <button type="button" className="chess-mode" onClick={() => setScreen({ kind: "players" })}>
+              <span className="chess-mode-art" aria-hidden="true">
+                <span className="piece w">{pieceGlyph("n")}</span>
+                <span className="piece b">{pieceGlyph("n")}</span>
+              </span>
+              <b>vs Players</b>
+              <span className="muted">Open a lobby or join one with a code, and play another 42KL student live.</span>
             </button>
           </div>
         </section>
@@ -91,7 +101,7 @@ export function ChessHome({ login }: { login: string }) {
 
 function Choice({ title, back, children }: { title: string; back(): void; children: React.ReactNode }) {
   return (
-    <section className="card chess-choice">
+    <section className="chess-choice">
       <h1>{title}</h1>
       <div className="chess-options">{children}</div>
       <button type="button" className="link" onClick={back}>

@@ -6,11 +6,31 @@ import { COLS, LIVES, newRun, steer, step, tickMs, type Dir, type Run } from "@/
 
 type Saved = { kind: "ok" | "error"; text: string };
 
+/** Ticks of coffee left when the cleared black holes start to blink, as a warning. */
+export const COFFEE_ENDING = 12;
+
+/**
+ * Which corners of a wall tile are rounded: a corner is rounded where neither wall beside it goes on,
+ * so neighbouring walls join into one smooth corridor edge instead of a row of squares.
+ */
+function wallCorners(tiles: string[][], x: number, y: number): string {
+  const wall = (dx: number, dy: number) => tiles[y + dy]?.[x + dx] === "#";
+  const n = wall(0, -1), s = wall(0, 1), w = wall(-1, 0), e = wall(1, 0);
+  return [!n && !w && "r-tl", !n && !e && "r-tr", !s && !w && "r-bl", !s && !e && "r-br"].filter(Boolean).join(" ");
+}
+
 /** What to draw on each tile: the maze, then the black holes, then the student on top. */
 export function tileClasses(g: Run): string[] {
   const kinds: Record<string, string> = { "#": "mz mz-wall", ".": "mz mz-dot", o: "mz mz-coffee", " ": "mz" };
-  const cells = g.tiles.flatMap((row) => row.map((t) => kinds[t]));
-  for (const c of g.chasers) cells[c.y * COLS + c.x] = g.power > 0 ? "mz mz-hole mz-weak" : "mz mz-hole";
+  const cells = g.tiles.flatMap((row, y) =>
+    row.map((t, x) => {
+      if (t !== "#") return kinds[t];
+      const corners = wallCorners(g.tiles, x, y);
+      return corners ? `mz mz-wall ${corners}` : "mz mz-wall";
+    }),
+  );
+  const hole = g.power > 0 ? (g.power <= COFFEE_ENDING ? "mz mz-hole mz-weak mz-ending" : "mz mz-hole mz-weak") : "mz mz-hole";
+  for (const c of g.chasers) cells[c.y * COLS + c.x] = hole;
   if (!g.over) cells[g.player.y * COLS + g.player.x] = "mz mz-me";
   return cells;
 }
@@ -105,8 +125,8 @@ export function RunGame() {
   );
 
   return (
-    <main className="stack run-page">
-      <section className="card run-game">
+    <main className="stack run-page game-page">
+      <section className="run-game">
         <div
           className="well-wrap"
           onTouchStart={(e) => (touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY })}
@@ -134,15 +154,25 @@ export function RunGame() {
             </div>
           )}
         </div>
-        <div className="stack-side">
-          <h2>Black Hole Run</h2>
-          <dl className="stack-stats">
-            <dt>Score</dt>
-            <dd>{(game?.score ?? 0).toLocaleString("en-US")}</dd>
-            <dt>Round</dt>
-            <dd>{game?.round ?? 1}</dd>
-            <dt>Lives</dt>
-            <dd>{game?.lives ?? LIVES}</dd>
+        <div className="stack-side game-side">
+          <h1 className="game-title">Black Hole Run</h1>
+          <dl className="stack-stats game-stats">
+            <div className="game-stat big">
+              <dt>Score</dt>
+              <dd>{(game?.score ?? 0).toLocaleString("en-US")}</dd>
+            </div>
+            <div className="game-stat">
+              <dt>Round</dt>
+              <dd>{game?.round ?? 1}</dd>
+            </div>
+            <div className="game-stat">
+              <dt>Lives</dt>
+              <dd aria-label={`${game?.lives ?? LIVES} of ${LIVES}`}>
+                {Array.from({ length: LIVES }, (_, i) => (
+                  <span key={i} className={i < (game?.lives ?? LIVES) ? "life" : "life lost"} />
+                ))}
+              </dd>
+            </div>
           </dl>
           {game && !game.over && (
             <button type="button" onClick={() => setPaused((p) => !p)}>
@@ -155,9 +185,23 @@ export function RunGame() {
             </p>
           )}
           <p>
-            <Link href="/leaderboard#run">This week&apos;s leaderboard →</Link>
+            <Link href="/leaderboard#run">This week&apos;s leaderboard</Link>
           </p>
-          <p className="muted stack-keys">Collect the XP. Black holes cost a life; after a coffee you can clear them for a moment. Arrow keys or swipe to steer · P pause</p>
+          <ul className="game-legend" aria-label="What's in the maze">
+            <li>
+              <span className="mz mz-me" aria-hidden="true" /> You
+            </li>
+            <li>
+              <span className="mz mz-dot" aria-hidden="true" /> XP, 10 points
+            </li>
+            <li>
+              <span className="mz mz-coffee" aria-hidden="true" /> Coffee: clear black holes for a while
+            </li>
+            <li>
+              <span className="mz mz-hole" aria-hidden="true" /> Black hole: costs a life
+            </li>
+          </ul>
+          <p className="muted stack-keys">Arrow keys or swipe to steer. P pauses.</p>
         </div>
         <div className="run-pad">
           {arrow("↑", "Up", "up")}
