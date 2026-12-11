@@ -4,9 +4,11 @@ import "./chess.css";
 import { useEffect, useState } from "react";
 import type { LobbyList } from "@/app/api/chess/lobbies/route";
 import { LEVELS, type Level } from "@/lib/chess/levels";
+import { parsePgn } from "@/lib/chess/pgn";
 import type { Side } from "@/lib/chess/settings";
 import { pieceGlyph } from "./Board";
 import { ComputerGame, loadComputerGame, type SavedComputerGame } from "./ComputerGame";
+import { GameReview, GradeIcon } from "./GameReview";
 import { Lobbies } from "./Lobbies";
 import { LiveGame } from "./LiveGame";
 
@@ -16,7 +18,9 @@ type Screen =
   | { kind: "side"; level: Level }
   | { kind: "computer"; game: SavedComputerGame }
   | { kind: "players" }
-  | { kind: "live"; id: string };
+  | { kind: "live"; id: string }
+  | { kind: "paste"; text: string }
+  | { kind: "review"; moves: string[]; white: string; black: string; text: string };
 
 /**
  * The chess page: first a choice between the computer and other players. If you have a live game or lobby
@@ -64,6 +68,14 @@ export function ChessHome({ login }: { login: string }) {
               <b>vs Players</b>
               <span className="muted">Open a lobby or join one with a code, and play another 42KL student live.</span>
             </button>
+            <button type="button" className="chess-mode" onClick={() => setScreen({ kind: "paste", text: "" })}>
+              <span className="chess-mode-art chess-review" aria-hidden="true">
+                <span className="piece w">{pieceGlyph("b")}</span>
+                <GradeIcon grade="brilliant" title={false} />
+              </span>
+              <b>Review a game</b>
+              <span className="muted">Paste a game in PGN from anywhere and see where it was won and lost.</span>
+            </button>
           </div>
         </section>
       )}
@@ -89,6 +101,16 @@ export function ChessHome({ login }: { login: string }) {
       {screen.kind === "computer" && <ComputerGame key={JSON.stringify(screen.game)} initial={screen.game} onExit={home} />}
       {screen.kind === "players" && <Lobbies login={login} onGame={(id) => setScreen({ kind: "live", id })} onBack={home} />}
       {screen.kind === "live" && <LiveGame id={screen.id} login={login} onExit={home} />}
+      {screen.kind === "paste" && (
+        <PasteGame
+          initial={screen.text}
+          onBack={home}
+          onReview={(text, game) => setScreen({ kind: "review", text, moves: game.moves, white: game.white, black: game.black })}
+        />
+      )}
+      {screen.kind === "review" && (
+        <GameReview moves={screen.moves} white={screen.white} black={screen.black} orientation="w" onClose={() => setScreen({ kind: "paste", text: screen.text })} />
+      )}
       <p className="muted chess-credit">
         Computer opponent: Stockfish (GPL-3.0), source at{" "}
         <a href="https://github.com/official-stockfish/Stockfish" target="_blank" rel="noopener noreferrer">
@@ -97,6 +119,52 @@ export function ChessHome({ login }: { login: string }) {
         .
       </p>
     </main>
+  );
+}
+
+/** A box to paste a PGN into; it is checked before the review opens. */
+function PasteGame({ initial, onBack, onReview }: { initial: string; onBack(): void; onReview(text: string, game: { moves: string[]; white: string; black: string }): void }) {
+  const [text, setText] = useState(initial);
+  const [error, setError] = useState<string | null>(null);
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const game = parsePgn(text);
+    if (!game.ok) return setError(game.error);
+    onReview(text, game);
+  };
+  return (
+    <section className="chess-choice">
+      <h1>Review a game</h1>
+      <form className="chess-paste" onSubmit={submit}>
+        <label htmlFor="chess-pgn" className="muted">
+          Paste one game in PGN, from here or any chess site. Headers are optional: &ldquo;1. e4 e5 2. Nf3&rdquo; works too.
+        </label>
+        <textarea
+          id="chess-pgn"
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value);
+            setError(null);
+          }}
+          placeholder={'[White "You"]\n[Black "A friend"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 …'}
+          spellCheck={false}
+          autoFocus
+        />
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        <p className="chess-actions">
+          <button type="submit" className="primary">
+            Review
+          </button>
+          <button type="button" className="link" onClick={onBack}>
+            ‹ Back
+          </button>
+        </p>
+      </form>
+    </section>
   );
 }
 

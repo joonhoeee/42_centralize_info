@@ -29,8 +29,8 @@ function useEvals(moves: string[]) {
           if (i > 0) chess.move({ from: moves[i - 1].slice(0, 2), to: moves[i - 1].slice(2, 4), promotion: moves[i - 1][4] });
           let e = finalEval(chess);
           if (!e) {
-            const { best, score } = await engine.evaluate(chess.fen());
-            e = { best, score: forWhite(score ?? 0, chess.turn()) };
+            const { best, score, second } = await engine.evaluate(chess.fen());
+            e = { best, score: forWhite(score ?? 0, chess.turn()), second: second === null ? null : forWhite(second, chess.turn()) };
           }
           if (!current) return;
           const found = e;
@@ -68,6 +68,31 @@ function useOpenings() {
   return openings;
 }
 
+/** Annotation symbols for the grades that use them; the others draw a shape. */
+const SYMBOL: Partial<Record<Grade, string>> = { brilliant: "!!", great: "!", inaccuracy: "?!", mistake: "?", blunder: "??" };
+
+/** A grade as a small round icon: the usual chess annotation marks, a star for best, a tick for good, a book. */
+export function GradeIcon({ grade, title = true }: { grade: Grade; title?: boolean }) {
+  const symbol = SYMBOL[grade];
+  return (
+    <svg className={`gi ${grade}`} viewBox="0 0 20 20" role="img" aria-label={GRADE_LABEL[grade]}>
+      {title && <title>{GRADE_LABEL[grade]}</title>}
+      <circle cx="10" cy="10" r="9.5" />
+      {symbol ? (
+        <text x="10" y="14.2" textAnchor="middle" fontSize={symbol.length > 1 ? 10.5 : 12.5}>
+          {symbol}
+        </text>
+      ) : grade === "best" ? (
+        <polygon points="10,4 11.8,8.2 16.2,8.4 12.8,11.2 13.9,15.6 10,13.2 6.1,15.6 7.2,11.2 3.8,8.4 8.2,8.2" />
+      ) : grade === "good" ? (
+        <polyline points="5.5,10.5 8.6,13.5 14.5,6.8" fill="none" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      ) : (
+        <path d="M4.5 6.2c2-.8 3.9-.6 5.5.6v8.2c-1.6-1.1-3.5-1.3-5.5-.6zM15.5 6.2c-2-.8-3.9-.6-5.5.6v8.2c1.6-1.1 3.5-1.3 5.5-.6z" />
+      )}
+    </svg>
+  );
+}
+
 const MOVE_NO = (r: MoveReview) => `${Math.ceil(r.ply / 2)}.${r.side === "b" ? ".." : ""}`;
 
 /** A finished game, move by move: grades, the better move as an arrow, the opening and well-known patterns. */
@@ -76,6 +101,7 @@ export function GameReview({ moves, white, black, orientation, onClose }: { move
   const openings = useOpenings();
   const reviews = useMemo(() => reviewGame(moves, evals, openings), [moves, evals, openings]);
   const [ply, setPly] = useState(moves.length);
+  const [flipped, setFlipped] = useState(false);
   const done = evals.filter(Boolean).length;
   const total = moves.length + 1;
 
@@ -106,7 +132,15 @@ export function GameReview({ moves, white, black, orientation, onClose }: { move
     <section className="card chess-game chess-review">
       <div className="chess-board-col">
         <EvalGraph evals={evals} total={total} ply={ply} reviews={reviews} onPick={setPly} />
-        <Board fen={fen} orientation={orientation} movable={false} lastMove={lastMove} onMove={() => {}} arrows={arrows} />
+        <Board
+          fen={fen}
+          orientation={flipped ? (orientation === "w" ? "b" : "w") : orientation}
+          movable={false}
+          lastMove={lastMove}
+          onMove={() => {}}
+          arrows={arrows}
+          badge={shown?.grade ? { square: shown.uci.slice(2, 4), node: <GradeIcon grade={shown.grade} /> } : null}
+        />
         <p className="chess-review-nav">
           <button type="button" aria-label="First move" onClick={() => setPly(0)} disabled={ply === 0}>
             ⏮
@@ -122,6 +156,9 @@ export function GameReview({ moves, white, black, orientation, onClose }: { move
           </button>
           <button type="button" aria-label="Last move" onClick={() => setPly(moves.length)} disabled={ply === moves.length}>
             ⏭
+          </button>
+          <button type="button" aria-label="Flip board" title="Flip board" onClick={() => setFlipped((f) => !f)}>
+            ⇅
           </button>
         </p>
       </div>
@@ -139,7 +176,7 @@ export function GameReview({ moves, white, black, orientation, onClose }: { move
               <button type="button" aria-current={r.ply === ply ? "true" : undefined} onClick={() => setPly(r.ply)}>
                 <span className="no">{MOVE_NO(r)}</span>
                 <span className="san">{r.san}</span>
-                {r.grade && r.grade !== "best" && r.grade !== "good" && <span className={`grade ${r.grade}`}>{GRADE_LABEL[r.grade]}</span>}
+                {r.grade && LISTED.includes(r.grade) && <GradeIcon grade={r.grade} />}
               </button>
             </li>
           ))}
@@ -162,7 +199,13 @@ function MoveCard({ review }: { review: MoveReview | null }) {
         <b>
           {MOVE_NO(review)} {review.san}
         </b>{" "}
-        {review.grade ? <span className={`grade ${review.grade}`}>{GRADE_LABEL[review.grade]}</span> : <span className="muted">analysing…</span>}
+        {review.grade ? (
+          <span className={`grade ${review.grade}`}>
+            <GradeIcon grade={review.grade} title={false} /> {GRADE_LABEL[review.grade]}
+          </span>
+        ) : (
+          <span className="muted">analysing…</span>
+        )}
       </p>
       {review.better && (
         <p>
@@ -182,7 +225,9 @@ function MoveCard({ review }: { review: MoveReview | null }) {
   );
 }
 
-const SHOWN: Grade[] = ["inaccuracy", "mistake", "blunder"];
+const SHOWN: Grade[] = ["brilliant", "great", "best", "good", "inaccuracy", "mistake", "blunder"];
+/** Grades marked in the move list; best and good moves are the norm and would only add noise. */
+const LISTED: Grade[] = ["brilliant", "great", "inaccuracy", "mistake", "blunder"];
 
 function Summary({ reviews, white, black }: { reviews: MoveReview[]; white: string; black: string }) {
   return (
@@ -191,8 +236,8 @@ function Summary({ reviews, white, black }: { reviews: MoveReview[]; white: stri
         <tr>
           <th />
           {SHOWN.map((g) => (
-            <th key={g} className={`grade-text ${g}`}>
-              {GRADE_LABEL[g]}
+            <th key={g}>
+              <GradeIcon grade={g} />
             </th>
           ))}
         </tr>

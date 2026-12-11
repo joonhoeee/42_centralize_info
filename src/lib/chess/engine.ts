@@ -10,8 +10,8 @@ export const REVIEW_DEPTH = 12;
 export type Engine = {
   /** The move the computer plays at `level`. */
   bestMove(fen: string, level: Level): Promise<string | null>;
-  /** Full-strength look at a position: its best move and the score for the side to move (null with no legal move). */
-  evaluate(fen: string, depth?: number): Promise<{ best: string | null; score: number | null }>;
+  /** Full-strength look at a position: its best move, its score and the second-best move's score, for the side to move. */
+  evaluate(fen: string, depth?: number): Promise<{ best: string | null; score: number | null; second: number | null }>;
   quit(): void;
 };
 
@@ -58,9 +58,11 @@ export function createEngine(workerUrl = ENGINE_URL): Engine {
     },
     evaluate(fen, depth = REVIEW_DEPTH) {
       return enqueue(async () => {
-        const { candidates, best } = await search(fen, 1, `depth ${depth}`);
+        // Two lines, so the review can tell when the best move was the only good one.
+        const { candidates, best } = await search(fen, 2, `depth ${depth}`);
         const top = candidates.find((c) => c.rank === 1);
-        return { best: best ?? top?.move ?? null, score: top?.score ?? null };
+        const next = candidates.find((c) => c.rank === 2);
+        return { best: best ?? top?.move ?? null, score: top?.score ?? null, second: next?.score ?? null };
       });
     },
     quit() {

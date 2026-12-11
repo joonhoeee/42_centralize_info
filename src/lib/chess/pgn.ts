@@ -27,3 +27,26 @@ export function toPgn(moves: string[], h: { white: string; black: string; event:
   chess.setHeader("Result", h.result);
   return chess.pgn();
 }
+
+export type ParsedGame = { ok: true; moves: string[]; white: string; black: string } | { ok: false; error: string };
+
+const DEFAULT_FEN = new Chess().fen();
+
+/** A pasted game read into UCI moves and player names, or a message saying what is wrong with it. */
+export function parsePgn(text: string): ParsedGame {
+  const pgn = text.trim();
+  if (!pgn) return { ok: false, error: "Paste a game first." };
+  const chess = new Chess();
+  try {
+    chess.loadPgn(pgn);
+  } catch (e) {
+    const detail = e instanceof Error ? e.message.replace(/^Invalid move in PGN: /, "a move it doesn't understand: ") : "";
+    return { ok: false, error: `Couldn't read that game${detail ? `, ${detail}` : ""}. Check it's a single game in PGN.` };
+  }
+  const headers = chess.getHeaders();
+  if (headers.FEN && headers.FEN !== DEFAULT_FEN) return { ok: false, error: "Games that start from a set-up position can't be reviewed yet." };
+  const moves = chess.history({ verbose: true }).map((m) => m.from + m.to + (m.promotion ?? ""));
+  if (!moves.length) return { ok: false, error: "That game has no moves to review." };
+  const name = (n: string | undefined, fallback: string) => (n && n !== "?" ? n : fallback);
+  return { ok: true, moves, white: name(headers.White, "White"), black: name(headers.Black, "Black") };
+}

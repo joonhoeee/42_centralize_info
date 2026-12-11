@@ -7,11 +7,16 @@ export const MATE = 100_000;
 /** Scores beyond this are treated as "winning" when measuring a mistake, so mate-in-3 vs mate-in-5 isn't one. */
 const CAP = 1000;
 
-/** The engine's view of one position: its best move and the score in centipawns for White. */
-export type PositionEval = { best: string | null; score: number };
+/**
+ * The engine's view of one position: its best move, the score in centipawns for White, and the score of the
+ * second-best move (also for White; null when there is only one legal move or it isn't known).
+ */
+export type PositionEval = { best: string | null; score: number; second?: number | null };
 
-export type Grade = "book" | "best" | "good" | "inaccuracy" | "mistake" | "blunder";
+export type Grade = "brilliant" | "great" | "book" | "best" | "good" | "inaccuracy" | "mistake" | "blunder";
 export const GRADE_LABEL: Record<Grade, string> = {
+  brilliant: "Brilliant",
+  great: "Great",
   book: "Book",
   best: "Best",
   good: "Good",
@@ -68,6 +73,26 @@ export function gradeFor(loss: number, playedBest: boolean): Grade {
   if (loss <= 300) return "mistake";
   return "blunder";
 }
+
+const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
+
+/**
+ * Whether a move offers material: the piece that moved (a knight or more) can be taken, either for free or by
+ * something worth less, and what it captured (if anything) was worth less than itself.
+ */
+export function isSacrifice(move: Move, after: Chess): boolean {
+  const v = VALUE[move.promotion ?? move.piece];
+  if (v < 3 || v >= 100) return false;
+  if (move.captured && VALUE[move.captured] >= v) return false;
+  const attackers = after.attackers(move.to, move.color === "w" ? "b" : "w");
+  if (!attackers.length) return false;
+  const defended = after.attackers(move.to, move.color).length > 0;
+  const cheapest = Math.min(...attackers.map((s) => VALUE[after.get(s)!.type]));
+  return !defended || cheapest < v;
+}
+
+/** A gap this big between the best and the second-best move makes finding the best one "Great". */
+const ONLY_MOVE_GAP = 150;
 
 const around = (sq: Square): Square[] => {
   const f = sq.charCodeAt(0);
@@ -127,6 +152,7 @@ const toUci = (m: Move) => m.from + m.to + (m.promotion ?? "");
 export function reviewGame(moves: string[], evals: (PositionEval | undefined)[], openings: Record<string, string>): MoveReview[] {
   const chess = new Chess();
   let inBook = true;
+  let previous: Move | null = null;
   return moves.map((uci, i) => {
     const before = chess.fen();
     const move = chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
@@ -143,18 +169,32 @@ export function reviewGame(moves: string[], evals: (PositionEval | undefined)[],
       const playedBest = e0.best === uci;
       loss = playedBest ? 0 : lossFor(move.color, e0.score, e1.score);
       grade = gradeFor(loss, playedBest);
+      const sign = move.color === "w" ? 1 : -1;
+      const mover = (n: number) => clamp(n * sign);
+      // Brilliant: a sound sacrifice, in a position that wasn't already won, that doesn't leave you losing.
+      if (grade === "best" && isSacrifice(move, chess) && mover(e0.score) < 800 && mover(e1.score) > -100) grade = "brilliant";
+      // Great: the only good move — everything else was much worse. A plain recapture doesn't count.
+      else if (
+        playedBest &&
+        e0.second != null &&
+        mover(e0.score) - mover(e0.second) >= ONLY_MOVE_GAP &&
+        mover(e0.score) < 700 &&
+        !(previous?.captured && previous.to === move.to)
+      )
+        grade = "great";
       if (!playedBest && e0.best && grade !== "best") {
         const alt = new Chess(before).move({ from: e0.best.slice(0, 2), to: e0.best.slice(2, 4), promotion: e0.best[4] });
         better = { uci: toUci(alt), san: alt.san };
       }
     }
+    previous = move;
     return { ply: i + 1, side: move.color, uci, san: move.san, grade, loss, better, opening, notes: moveNotes(move, chess, i + 1) };
   });
 }
 
 /** How many moves of each grade a side made. */
 export function gradeCounts(reviews: MoveReview[], side: Side): Record<Grade, number> {
-  const out: Record<Grade, number> = { book: 0, best: 0, good: 0, inaccuracy: 0, mistake: 0, blunder: 0 };
+  const out: Record<Grade, number> = { brilliant: 0, great: 0, book: 0, best: 0, good: 0, inaccuracy: 0, mistake: 0, blunder: 0 };
   for (const r of reviews) if (r.side === side && r.grade) out[r.grade]++;
   return out;
 }

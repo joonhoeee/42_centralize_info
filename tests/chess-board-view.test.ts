@@ -37,10 +37,11 @@ test("pieces are text symbols that phones will not turn into emoji", () => {
   expect(GLYPHS.bP).toBe("♟︎");
 });
 
-test("the chess page opens on one choice: computer or players", () => {
+test("the chess page opens on one choice: computer, players, or reviewing a pasted game", () => {
   const out = renderToStaticMarkup(createElement(ChessHome, { login: "alice" }));
-  expect(out.match(/<button/g)).toHaveLength(2);
+  expect(out.match(/<button/g)).toHaveLength(3);
   expect(out).toContain("<b>vs Computer</b>");
   expect(out).toContain("<b>vs Players</b>");
+  expect(out).toContain("<b>Review a game</b>");
   expect(out).toContain('href="https://github.com/official-stockfish/Stockfish"');
 });

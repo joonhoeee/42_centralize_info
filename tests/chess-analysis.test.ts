@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { Chess } from "chess.js";
-import { MATE, finalEval, gradeCounts, gradeFor, lossFor, mateName, openingKey, openingOf, reviewGame, type PositionEval } from "@/lib/chess/analysis";
+import { MATE, finalEval, gradeCounts, gradeFor, isSacrifice, lossFor, mateName, openingKey, openingOf, reviewGame, type PositionEval } from "@/lib/chess/analysis";
 import { evalText } from "@/components/chess/GameReview";
 
 const openings: Record<string, string> = JSON.parse(readFileSync("public/chess/openings.json", "utf8"));
@@ -85,4 +85,42 @@ test("evaluations shown as pawns or mate counts", () => {
   expect(evalText(0)).toBe("0.0");
   expect(evalText(MATE - 3)).toBe("#3");
   expect(evalText(-(MATE - 2))).toBe("−#2");
+});
+
+test("a sacrifice is a knight or more left where it can be taken for less", () => {
+  const sac = play(["e2e4", "h7h6", "g1f3", "a7a6", "f3g5"]); // the knight steps next to the h6 pawn
+  expect(isSacrifice(sac.last, sac.chess)).toBe(true);
+  const safe = play(["e2e4", "e7e5", "g1f3"]);
+  expect(isSacrifice(safe.last, safe.chess)).toBe(false);
+  const pawn = play(["e2e4", "d7d5"]); // pawns don't count
+  expect(isSacrifice(pawn.last, pawn.chess)).toBe(false);
+});
+
+const flat = (n: number): PositionEval[] => Array.from({ length: n }, () => ({ best: null, score: 0, second: 0 }));
+
+test("the best move as a sound sacrifice is Brilliant", () => {
+  const moves = ["e2e4", "h7h6", "g1f3", "a7a6", "f3g5"];
+  const evals = flat(6);
+  evals[4] = { best: "f3g5", score: 60, second: 40 };
+  evals[5] = { best: null, score: 50 };
+  expect(reviewGame(moves, evals, {})[4].grade).toBe("brilliant");
+  // The same sacrifice when it loses is just a mistake or worse.
+  evals[4] = { best: "d2d4", score: 60, second: 40 };
+  evals[5] = { best: null, score: -300 };
+  expect(reviewGame(moves, evals, {})[4].grade).toBe("blunder");
+});
+
+test("the only good move is Great, but not a plain recapture", () => {
+  const moves = ["e2e4", "e7e5", "g1f3"];
+  const evals = flat(4);
+  evals[2] = { best: "g1f3", score: 30, second: -200 };
+  evals[3] = { best: null, score: 30 };
+  expect(reviewGame(moves, evals, {})[2].grade).toBe("great");
+  evals[2] = { best: "g1f3", score: 30, second: 0 };
+  expect(reviewGame(moves, evals, {})[2].grade).toBe("best");
+  const recapture = ["e2e4", "d7d5", "e4d5", "d8d5"];
+  const ev = flat(5);
+  ev[3] = { best: "d8d5", score: 0, second: -300 };
+  ev[4] = { best: null, score: 0 };
+  expect(reviewGame(recapture, ev, {})[3].grade).toBe("best");
 });

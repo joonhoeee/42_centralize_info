@@ -8,7 +8,8 @@
 .chess-level .muted { font-size: var(--fs-s); }
 .chess-options button:hover { border-color: var(--g-amber); }
 /* The first choice: two tiles, each with its pieces on a little night-cluster screen. */
-.chess-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; width: 100%; max-width: 640px; }
+.chess-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; width: 100%; max-width: 960px; }
+.chess-mode-art .gi { width: 44px; height: 44px; }
 .chess-options .chess-mode { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px 10px 16px; text-align: left; font-size: var(--fs-b); }
 .chess-mode b { font-size: var(--fs-t); padding: 6px 6px 0; }
 .chess-mode .muted { font-size: var(--fs-s); padding: 0 6px; }
@@ -107,7 +108,28 @@ p.chess-moves { padding: 0; font-family: inherit; columns: auto; }
 }
 
 /* Post-game review. Grade colours read on both light and dark surfaces. */
-.chess-review { --grade-book: #9a8458; --grade-inaccuracy: #c9a227; --grade-mistake: #e8872f; --grade-blunder: #d64545; }
+.chess-review {
+  --grade-brilliant: #1aa7a0; --grade-great: #4f87d0; --grade-best: #3a9d5d; --grade-good: #79a35c; --grade-book: #9a8458;
+  --grade-inaccuracy: #d6a51e; --grade-mistake: #e8872f; --grade-blunder: #d64545;
+}
+.gi { width: 1.25em; height: 1.25em; flex: none; vertical-align: -0.25em; }
+.gi circle { fill: var(--muted); }
+.gi text { fill: #fff; font-family: var(--font-num), system-ui, sans-serif; font-weight: 800; letter-spacing: -0.04em; }
+.gi polygon, .gi path { fill: #fff; }
+.gi polyline { stroke: #fff; }
+.gi.brilliant circle { fill: var(--grade-brilliant); }
+.gi.great circle { fill: var(--grade-great); }
+.gi.best circle { fill: var(--grade-best); }
+.gi.good circle { fill: var(--grade-good); }
+.gi.book circle { fill: var(--grade-book); }
+.gi.inaccuracy circle { fill: var(--grade-inaccuracy); }
+.gi.mistake circle { fill: var(--grade-mistake); }
+.gi.blunder circle { fill: var(--grade-blunder); }
+/* The grade on the moved piece's square, in its top-right corner. */
+.csq-badge { position: absolute; top: 3%; right: 3%; width: 40%; height: 40%; z-index: 1; pointer-events: none; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.45)); animation: badge-in 180ms cubic-bezier(0.2, 0.9, 0.3, 1.3); }
+.csq-badge .gi { width: 100%; height: 100%; }
+@keyframes badge-in { from { transform: scale(0.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .csq-badge { animation: none; } }
 .chess-review-graph { width: 100%; height: 56px; display: block; border-radius: 8px; background: var(--screen); cursor: pointer; }
 .chess-review-graph .area { fill: #e3eae7; }
 .chess-review-graph .mid { stroke: var(--screen-line); stroke-width: 0.3; vector-effect: non-scaling-stroke; }
@@ -121,23 +143,28 @@ p.chess-moves { padding: 0; font-family: inherit; columns: auto; }
 .chess-review-opening { margin: 0; font-weight: 600; }
 .chess-review-card { border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin: 0; display: grid; gap: 6px; }
 .chess-review-card p { margin: 0; }
+.chess-review-card .grade { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
+.chess-review-card .grade.brilliant { color: var(--grade-brilliant); }
+.chess-review-card .grade.great { color: var(--grade-great); }
+.chess-review-card .grade.best { color: var(--grade-best); }
+.chess-review-card .grade.good { color: var(--grade-good); }
+.chess-review-card .grade.book { color: var(--grade-book); }
+.chess-review-card .grade.inaccuracy { color: var(--grade-inaccuracy); }
+.chess-review-card .grade.mistake { color: var(--grade-mistake); }
+.chess-review-card .grade.blunder { color: var(--grade-blunder); }
 .chess-review-notes { display: flex; flex-wrap: wrap; gap: 6px; }
 .chess-review-notes span { font-size: var(--fs-s); padding: 2px 8px; border-radius: 999px; border: 1px solid var(--g-amber); }
-.chess-review .grade { font-size: var(--fs-s); font-weight: 600; padding: 1px 7px; border-radius: 999px; color: #fff; background: var(--muted); }
-.chess-review .grade.best { background: #2f9e5e; }
-.chess-review .grade.good { background: #5f8f6a; }
-.chess-review .grade.book { background: var(--grade-book); }
-.chess-review .grade.inaccuracy { background: var(--grade-inaccuracy); color: #1b1b1b; }
-.chess-review .grade.mistake { background: var(--grade-mistake); color: #1b1b1b; }
-.chess-review .grade.blunder { background: var(--grade-blunder); }
 .chess-review-summary { border-collapse: collapse; font-size: var(--fs-s); }
-.chess-review-summary th, .chess-review-summary td { padding: 4px 8px; text-align: center; }
-.chess-review-summary tbody th { text-align: left; font-weight: 600; display: flex; align-items: center; gap: 6px; }
-.chess-review-summary .grade-text.inaccuracy { color: var(--grade-inaccuracy); }
-.chess-review-summary .grade-text.mistake { color: var(--grade-mistake); }
-.chess-review-summary .grade-text.blunder { color: var(--grade-blunder); }
+.chess-review-summary th, .chess-review-summary td { padding: 4px 6px; text-align: center; font-variant-numeric: tabular-nums; }
+.chess-review-summary thead .gi { width: 20px; height: 20px; }
+.chess-review-summary tbody th { text-align: left; font-weight: 600; display: flex; align-items: center; gap: 6px; max-width: 12ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chess-review-moves { list-style: none; margin: 0; padding: 0; max-height: 300px; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 6px; }
 .chess-review-moves button { width: 100%; display: flex; align-items: center; gap: 6px; padding: 3px 6px; border: 1px solid transparent; background: none; text-align: left; font-family: var(--font-num); font-size: var(--fs-s); }
 .chess-review-moves button[aria-current="true"] { border-color: var(--g-amber); background: var(--surface); }
 .chess-review-moves .no { color: var(--muted); min-width: 3.5ch; }
-.chess-review-moves .grade { margin-left: auto; font-family: inherit; font-size: 11px; }
+.chess-review-moves .gi { margin-left: auto; }
+
+/* Paste a game to review. */
+.chess-paste { display: grid; gap: 10px; width: 100%; max-width: 640px; }
+.chess-paste textarea { font: inherit; font-family: var(--font-num); font-size: var(--fs-s); min-height: 200px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: inherit; resize: vertical; }
+.chess-paste .chess-actions { align-items: center; }

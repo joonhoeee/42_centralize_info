@@ -41,12 +41,14 @@ type Props = {
   onMove(uci: string): void;
   /** Arrows drawn over the board, e.g. the better move in a review. */
   arrows?: Arrow[];
+  /** A small mark in the corner of one square, e.g. a move's grade in a review. */
+  badge?: { square: string; node: React.ReactNode } | null;
 };
 
 export type Arrow = { from: string; to: string; kind: "best" | "played" };
 
 /** The board: tap a piece then a square, or drag it. Legal squares are marked; a pawn reaching the end asks what it becomes. */
-export function Board({ fen, orientation, movable, lastMove, onMove, arrows = [] }: Props) {
+export function Board({ fen, orientation, movable, lastMove, onMove, arrows = [], badge = null }: Props) {
   const chess = useMemo(() => new Chess(fen), [fen]);
   const [picked, setPicked] = useState<Square | null>(null);
   const [promoting, setPromoting] = useState<{ from: Square; to: Square } | null>(null);
@@ -123,6 +125,7 @@ export function Board({ fen, orientation, movable, lastMove, onMove, arrows = []
                     {pieceGlyph(piece.type)}
                   </span>
                 )}
+                {badge?.square === sq && <span className="csq-badge">{badge.node}</span>}
                 {f === 0 && <span className="coord rank">{rank}</span>}
                 {r === 7 && <span className="coord file">{file}</span>}
               </button>
