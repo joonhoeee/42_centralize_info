@@ -7,6 +7,7 @@ import { TIME_CONTROLS, type Side } from "@/lib/chess/settings";
 import type { GameView, PlayerView } from "@/lib/chess/view";
 import { toPgn, pgnResult } from "@/lib/chess/pgn";
 import { Board, Captured, CopyPgnButton, MoveList, positionAfter } from "./Board";
+import { GameReview } from "./GameReview";
 
 /** "1:05", or "0:09.4" under ten seconds. */
 export function clockText(ms: number): string {
@@ -56,6 +57,8 @@ export function LiveGame({ id, login, onExit }: { id: string; login: string; onE
   const [view, setView] = useState<GameView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  /** The moves being reviewed, copied once so later polls don't restart the analysis. */
+  const [reviewing, setReviewing] = useState<string[] | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const received = useRef<{ at: number; serverNow: number } | null>(null);
 
@@ -138,6 +141,9 @@ export function LiveGame({ id, login, onExit }: { id: string; login: string; onE
   const offerToMe = view.offer && view.offer.by !== view.you;
   const control = TIME_CONTROLS.find((t) => t.id === view.settings.time)!;
 
+  if (reviewing && !playing)
+    return <GameReview moves={reviewing} white={view.white?.login ?? "White"} black={view.black?.login ?? "Black"} orientation={you} onClose={() => setReviewing(null)} />;
+
   return (
     <section className="card chess-game">
       <div className="chess-board-col">
@@ -208,6 +214,11 @@ export function LiveGame({ id, login, onExit }: { id: string; login: string; onE
                 </button>
               )}
             </>
+          )}
+          {view.status === "over" && view.moves.length > 0 && (
+            <button type="button" onClick={() => setReviewing([...view.moves])}>
+              Review game
+            </button>
           )}
           <CopyPgnButton
             pgn={() =>

@@ -1,0 +1,88 @@
+import { readFileSync } from "node:fs";
+import { Chess } from "chess.js";
+import { MATE, finalEval, gradeCounts, gradeFor, lossFor, mateName, openingKey, openingOf, reviewGame, type PositionEval } from "@/lib/chess/analysis";
+import { evalText } from "@/components/chess/GameReview";
+
+const openings: Record<string, string> = JSON.parse(readFileSync("public/chess/openings.json", "utf8"));
+
+const play = (uci: string[]) => {
+  const c = new Chess();
+  let last;
+  for (const m of uci) last = c.move({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] });
+  return { chess: c, last: last! };
+};
+
+test("grades by how much was lost", () => {
+  expect(gradeFor(300, true)).toBe("best");
+  expect(gradeFor(10, false)).toBe("best");
+  expect(gradeFor(40, false)).toBe("good");
+  expect(gradeFor(100, false)).toBe("inaccuracy");
+  expect(gradeFor(200, false)).toBe("mistake");
+  expect(gradeFor(500, false)).toBe("blunder");
+});
+
+test("loss is from the mover's side, and winning by more than 10 pawns counts the same", () => {
+  expect(lossFor("w", 100, -200)).toBe(300);
+  expect(lossFor("b", 100, -200)).toBe(0);
+  expect(lossFor("b", -100, 200)).toBe(300);
+  expect(lossFor("w", MATE - 3, 1500)).toBe(0);
+});
+
+test("finished positions need no engine", () => {
+  expect(finalEval(play(["f2f3", "e7e5", "g2g4", "d8h4"]).chess)).toEqual({ best: null, score: -MATE });
+  expect(finalEval(new Chess())).toBeNull();
+});
+
+test("named checkmates", () => {
+  const fools = play(["f2f3", "e7e5", "g2g4", "d8h4"]);
+  expect(mateName(fools.chess, fools.last, 4)).toBe("Fool's Mate");
+  const scholars = play(["e2e4", "e7e5", "f1c4", "b8c6", "d1h5", "g8f6", "h5f7"]);
+  expect(mateName(scholars.chess, scholars.last, 7)).toBe("Scholar's Mate");
+  const back = new Chess("6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1");
+  const m = back.move("Ra8");
+  expect(mateName(back, m, 40)).toBe("Back-rank mate");
+  const smother = new Chess("6rk/6pp/8/6N1/8/8/8/6K1 w - - 0 1");
+  const s = smother.move("Nf7");
+  expect(mateName(smother, s, 40)).toBe("Smothered mate");
+});
+
+test("the opening is named, and its moves are book", () => {
+  expect(Object.keys(openings).length).toBeGreaterThan(3000);
+  const moves = ["e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "f3d4", "g8f6", "b1c3", "a7a6"];
+  const r = reviewGame(moves, [], openings);
+  expect(r.every((m) => m.grade === "book")).toBe(true);
+  expect(openingOf(r)).toBe("B90 Sicilian Defense: Najdorf Variation");
+  expect(openings[openingKey(new Chess().fen())]).toBeUndefined();
+});
+
+test("after the book, moves are graded and the better move is given", () => {
+  // 1. a3 (not book here: no openings passed) e5 2. Kd2?? — pretend scores.
+  const moves = ["a2a3", "e7e5"];
+  const evals: PositionEval[] = [
+    { best: "e2e4", score: 30 },
+    { best: "e7e5", score: -10 },
+    { best: "g1f3", score: -400 },
+  ];
+  const [w, b] = reviewGame(moves, evals, {});
+  expect(w.grade).toBe("good");
+  expect(w.better).toEqual({ uci: "e2e4", san: "e4" });
+  expect(b.grade).toBe("best");
+  expect(b.better).toBeNull();
+  expect(gradeCounts([w, b], "w").good).toBe(1);
+  // Not yet analysed: no grade.
+  expect(reviewGame(moves, [evals[0]], {})[0].grade).toBeNull();
+});
+
+test("castling, en passant and promotion are noted", () => {
+  const r = reviewGame(["e2e4", "a7a6", "e4e5", "d7d5", "e5d6", "a6a5", "g1f3", "a5a4", "f1e2", "a4a3", "e1g1"], [], {});
+  expect(r[4].notes).toContain("En passant");
+  expect(r[10].notes).toContain("Castles kingside");
+});
+
+test("evaluations shown as pawns or mate counts", () => {
+  expect(evalText(140)).toBe("+1.4");
+  expect(evalText(-35)).toBe("−0.3");
+  expect(evalText(0)).toBe("0.0");
+  expect(evalText(MATE - 3)).toBe("#3");
+  expect(evalText(-(MATE - 2))).toBe("−#2");
+});

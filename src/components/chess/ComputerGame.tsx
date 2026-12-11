@@ -6,6 +6,7 @@ import { LEVELS, isLevel, type Level } from "@/lib/chess/levels";
 import type { Side } from "@/lib/chess/settings";
 import { toPgn, pgnResult } from "@/lib/chess/pgn";
 import { Board, Captured, CopyPgnButton, MoveList, positionAfter } from "./Board";
+import { GameReview } from "./GameReview";
 
 const SAVE_KEY = "chess:computer";
 export type SavedComputerGame = { level: Level; side: Side; moves: string[]; resigned?: boolean };
@@ -52,6 +53,7 @@ export function ComputerGame({ initial, onExit }: { initial: SavedComputerGame; 
   const [game, setGame] = useState<SavedComputerGame>(initial);
   const [thinking, setThinking] = useState(false);
   const [engineError, setEngineError] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
   const engine = useRef<Engine | null>(null);
   const { fen, lastMove, chess } = positionAfter(game.moves);
   const result = resultText(game, chess);
@@ -93,6 +95,19 @@ export function ComputerGame({ initial, onExit }: { initial: SavedComputerGame; 
     onExit();
   };
 
+  if (reviewing && result) {
+    const computer = `Computer (${LEVELS[game.level].label})`;
+    return (
+      <GameReview
+        moves={game.moves}
+        white={game.side === "w" ? "You" : computer}
+        black={game.side === "b" ? "You" : computer}
+        orientation={game.side}
+        onClose={() => setReviewing(false)}
+      />
+    );
+  }
+
   return (
     <section className="card chess-game">
       <div className="chess-board-col">
@@ -129,6 +144,11 @@ export function ComputerGame({ initial, onExit }: { initial: SavedComputerGame; 
               Resign
             </button>
           )}
+          {result && game.moves.length > 0 && (
+            <button type="button" className="primary" onClick={() => setReviewing(true)}>
+              Review game
+            </button>
+          )}
           <CopyPgnButton
             pgn={() => {
               const computer = `Stockfish (${LEVELS[game.level].label})`;
@@ -140,7 +160,7 @@ export function ComputerGame({ initial, onExit }: { initial: SavedComputerGame; 
               });
             }}
           />
-          <button type="button" className={result ? "primary" : undefined} onClick={newGame}>
+          <button type="button" onClick={newGame}>
             New game
           </button>
         </p>

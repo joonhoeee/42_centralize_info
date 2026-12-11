@@ -39,10 +39,14 @@ type Props = {
   movable: boolean;
   lastMove: [string, string] | null;
   onMove(uci: string): void;
+  /** Arrows drawn over the board, e.g. the better move in a review. */
+  arrows?: Arrow[];
 };
 
+export type Arrow = { from: string; to: string; kind: "best" | "played" };
+
 /** The board: tap a piece then a square, or drag it. Legal squares are marked; a pawn reaching the end asks what it becomes. */
-export function Board({ fen, orientation, movable, lastMove, onMove }: Props) {
+export function Board({ fen, orientation, movable, lastMove, onMove, arrows = [] }: Props) {
   const chess = useMemo(() => new Chess(fen), [fen]);
   const [picked, setPicked] = useState<Square | null>(null);
   const [promoting, setPromoting] = useState<{ from: Square; to: Square } | null>(null);
@@ -125,6 +129,13 @@ export function Board({ fen, orientation, movable, lastMove, onMove }: Props) {
             );
           }),
         )}
+        {arrows.length > 0 && (
+          <svg className="chess-arrows" viewBox="0 0 8 8" aria-hidden="true">
+            {arrows.map((a) => (
+              <ArrowShape key={a.kind + a.from + a.to} arrow={a} orientation={orientation} />
+            ))}
+          </svg>
+        )}
       </div>
       {promoting && (
         <div className="chess-promote" role="dialog" aria-label="Promote to">
@@ -170,6 +181,29 @@ export function Captured({ fen, side }: { fen: string; side: Side }) {
       ))}
       {advantage[side] > 0 && <span className="adv">+{advantage[side]}</span>}
     </span>
+  );
+}
+
+/** The centre of a square in board units (0–8 across), as drawn from `orientation`'s side. */
+function centre(sq: string, orientation: Side): [number, number] {
+  const f = FILES.indexOf(sq[0]);
+  const r = Number(sq[1]);
+  return orientation === "w" ? [f + 0.5, 8 - r + 0.5] : [7 - f + 0.5, r - 1 + 0.5];
+}
+
+function ArrowShape({ arrow, orientation }: { arrow: Arrow; orientation: Side }) {
+  const [x1, y1] = centre(arrow.from, orientation);
+  const [x2, y2] = centre(arrow.to, orientation);
+  const len = Math.hypot(x2 - x1, y2 - y1);
+  const [ux, uy] = [(x2 - x1) / len, (y2 - y1) / len];
+  const head = 0.42;
+  const [bx, by] = [x2 - ux * head, y2 - uy * head];
+  const w = 0.2;
+  return (
+    <g className={`arrow ${arrow.kind}`}>
+      <line x1={x1} y1={y1} x2={bx} y2={by} strokeWidth={0.17} strokeLinecap="round" />
+      <polygon points={`${x2},${y2} ${bx - uy * w},${by + ux * w} ${bx + uy * w},${by - ux * w}`} />
+    </g>
   );
 }
 

@@ -4,11 +4,20 @@ import { LEVELS, chooseMove, parseBestMove, parseCandidate, type Candidate, type
 
 export const ENGINE_URL = "/stockfish/stockfish-19-lite-single.js";
 
-export type Engine = { bestMove(fen: string, level: Level): Promise<string | null>; quit(): void };
+/** How deep the post-game review looks at each position. */
+export const REVIEW_DEPTH = 12;
+
+export type Engine = {
+  /** The move the computer plays at `level`. */
+  bestMove(fen: string, level: Level): Promise<string | null>;
+  /** Full-strength look at a position: its best move and the score for the side to move (null with no legal move). */
+  evaluate(fen: string, depth?: number): Promise<{ best: string | null; score: number | null }>;
+  quit(): void;
+};
 
 const legalMoves = (fen: string) => new Chess(fen).moves({ verbose: true }).map((m) => m.from + m.to + (m.promotion ?? ""));
 
-/** Starts the engine. One question at a time: a new `bestMove` waits for the one before it. */
+/** Starts the engine. One question at a time: a new one waits for the one before it. */
 export function createEngine(workerUrl = ENGINE_URL): Engine {
   const worker = new Worker(workerUrl);
   let listener: ((line: string) => void) | null = null;
@@ -16,29 +25,43 @@ export function createEngine(workerUrl = ENGINE_URL): Engine {
   worker.onmessage = (e: MessageEvent) => listener?.(String(e.data));
   worker.postMessage("uci");
 
-  const ask = (fen: string, level: Level) =>
-    new Promise<string | null>((resolve) => {
-      const style = LEVELS[level];
-      // Deeper lines overwrite shallower ones for the same rank, so this ends with the final search's moves.
+  /** One search: the engine's top moves (deeper lines replace shallower ones) and its own answer. */
+  const search = (fen: string, multiPv: number, go: string) =>
+    new Promise<{ candidates: Candidate[]; best: string | null }>((resolve) => {
       const candidates = new Map<number, Candidate>();
       listener = (line) => {
         const c = parseCandidate(line);
         if (c) return void candidates.set(c.rank, c);
         if (!line.startsWith("bestmove")) return;
         listener = null;
-        resolve(chooseMove(style, [...candidates.values()], parseBestMove(line), legalMoves(fen)));
+        resolve({ candidates: [...candidates.values()], best: parseBestMove(line) });
       };
       worker.postMessage("setoption name Skill Level value 20");
-      worker.postMessage(`setoption name MultiPV value ${style.multiPv}`);
+      worker.postMessage(`setoption name MultiPV value ${multiPv}`);
       worker.postMessage(`position fen ${fen}`);
-      worker.postMessage(`go ${style.go}`);
+      worker.postMessage(`go ${go}`);
     });
+
+  const enqueue = <T,>(job: () => Promise<T>): Promise<T> => {
+    const answer = queue.then(job);
+    queue = answer.catch(() => null);
+    return answer;
+  };
 
   return {
     bestMove(fen, level) {
-      const answer = queue.then(() => ask(fen, level));
-      queue = answer.catch(() => null);
-      return answer;
+      const style = LEVELS[level];
+      return enqueue(async () => {
+        const { candidates, best } = await search(fen, style.multiPv, style.go);
+        return chooseMove(style, candidates, best, legalMoves(fen));
+      });
+    },
+    evaluate(fen, depth = REVIEW_DEPTH) {
+      return enqueue(async () => {
+        const { candidates, best } = await search(fen, 1, `depth ${depth}`);
+        const top = candidates.find((c) => c.rank === 1);
+        return { best: best ?? top?.move ?? null, score: top?.score ?? null };
+      });
     },
     quit() {
       listener = null;
