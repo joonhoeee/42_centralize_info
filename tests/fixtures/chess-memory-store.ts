@@ -1,10 +1,12 @@
 // An in-memory ChessStore with the same rules as the Neon one: versions must match, copies never shared.
 import type { GameRecord } from "@/lib/chess/game";
+import type { ComputerGameRecord } from "@/lib/chess/history";
 import { START_RATING, type RatingRow } from "@/lib/chess/rating";
 import type { ChessStore } from "@/lib/chess/store";
 
-export function memoryChessStore(): ChessStore & { games: Map<string, GameRecord>; rows: Map<string, RatingRow> } {
+export function memoryChessStore(): ChessStore & { games: Map<string, GameRecord>; rows: Map<string, RatingRow>; computer: Map<string, ComputerGameRecord> } {
   const games = new Map<string, GameRecord>();
+  const computer = new Map<string, ComputerGameRecord>();
   const rows = new Map<string, RatingRow>();
   const copy = <T>(x: T): T => structuredClone(x);
   const live = (g: GameRecord) => g.status === "waiting" || g.status === "playing";
@@ -17,6 +19,24 @@ export function memoryChessStore(): ChessStore & { games: Map<string, GameRecord
   return {
     games,
     rows,
+    computer,
+    async finished(login, limit) {
+      return [...games.values()]
+        .filter((x) => x.status === "over" && [x.creator, x.white, x.black].includes(login))
+        .sort((a, b) => (b.result?.at ?? 0) - (a.result?.at ?? 0))
+        .slice(0, limit)
+        .map(copy);
+    },
+    async saveComputerGame(r) {
+      if (!computer.has(r.id)) computer.set(r.id, copy(r));
+    },
+    async computerGames(login, limit) {
+      return [...computer.values()]
+        .filter((r) => r.login === login)
+        .sort((a, b) => b.endedAt - a.endedAt)
+        .slice(0, limit)
+        .map(copy);
+    },
     async get(id) {
       const g = games.get(id);
       return g ? copy(g) : null;

@@ -2,6 +2,7 @@
 // Every write of a game checks its version, so two requests racing on one game cannot both win.
 import { neon } from "@neondatabase/serverless";
 import type { GameRecord } from "./game";
+import type { ComputerGameRecord } from "./history";
 import { eloChange, START_RATING, type RatingRow } from "./rating";
 
 export type ChessStore = {
@@ -19,6 +20,12 @@ export type ChessStore = {
   /** Saves a finished rated game and both rating changes together, or neither. */
   finishRated(g: GameRecord, change: { w: number; b: number }, scoreW: 1 | 0.5 | 0): Promise<boolean>;
   ratings(logins?: string[]): Promise<RatingRow[]>;
+  /** This login's finished live games, newest first. */
+  finished(login: string, limit: number): Promise<GameRecord[]>;
+  /** Keeps a finished game against the computer. Sending the same id again changes nothing. */
+  saveComputerGame(r: ComputerGameRecord): Promise<void>;
+  /** This login's games against the computer, newest first. */
+  computerGames(login: string, limit: number): Promise<ComputerGameRecord[]>;
 };
 
 /**
@@ -64,6 +71,13 @@ function neonStore(url: string): ChessStore {
         draws integer NOT NULL,
         losses integer NOT NULL
       )`);
+      await sql.query(`CREATE TABLE IF NOT EXISTS chess_computer_games (
+        id text PRIMARY KEY,
+        login text NOT NULL,
+        state jsonb NOT NULL,
+        ended_at bigint NOT NULL
+      )`);
+      await sql.query(`CREATE INDEX IF NOT EXISTS chess_computer_games_login ON chess_computer_games (login, ended_at DESC)`);
     })().catch((err) => {
       ready = null; // try again on the next request
       throw err;
@@ -114,6 +128,23 @@ function neonStore(url: string): ChessStore {
         [...updateParams(g), g.white, change.w, ...tally(scoreW), g.black, change.b, ...tally(1 - scoreW)],
       )) as unknown[];
       return done.length === 2;
+    },
+    finished: (login, limit) => many(`$1 = ANY(players) AND status = 'over' ORDER BY updated_at DESC LIMIT $2`, [login, limit]),
+    async saveComputerGame(r) {
+      await made();
+      await sql.query(`INSERT INTO chess_computer_games (id, login, state, ended_at) VALUES ($1, $2, $3::jsonb, $4) ON CONFLICT (id) DO NOTHING`, [
+        r.id,
+        r.login,
+        JSON.stringify(r),
+        r.endedAt,
+      ]);
+    },
+    async computerGames(login, limit) {
+      await made();
+      const rows = (await sql.query(`SELECT state FROM chess_computer_games WHERE login = $1 ORDER BY ended_at DESC LIMIT $2`, [login, limit])) as {
+        state: ComputerGameRecord;
+      }[];
+      return rows.map((r) => r.state);
     },
     async ratings(logins) {
       await made();

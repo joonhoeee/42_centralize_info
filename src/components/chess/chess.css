@@ -190,3 +190,19 @@ p.chess-moves { padding: 0; font-family: inherit; columns: auto; }
 .chess-review-line .mv { all: unset; cursor: pointer; border-radius: 3px; padding: 0 2px; }
 .chess-review-line .mv:hover, .chess-review-line .mv:focus-visible { background: var(--surface); outline: 1px solid var(--g-amber); }
 @media (max-width: 720px) { .chess-review-boardrow { grid-template-columns: 22px minmax(0, 1fr); gap: 6px; } .chess-evalbar .value { font-size: 9px; } }
+
+/* Game history. */
+.chess-history-record { margin: 0; font-weight: 600; }
+.chess-history-record .win { color: #2f9e5e; }
+.chess-history-record .loss { color: var(--danger); }
+.chess-history-list { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; }
+.chess-history-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 0; border-top: 1px solid var(--line); }
+.chess-history-main { flex: 1 1 260px; min-width: 0; display: grid; gap: 2px; }
+.chess-history-main p { margin: 0; overflow-wrap: anywhere; }
+.chess-history-main .muted { font-size: var(--fs-s); }
+.chess-history-outcome { flex: none; width: 52px; text-align: center; font-size: var(--fs-s); font-weight: 700; padding: 3px 0; border-radius: 6px; color: #fff; }
+.chess-history-outcome.win { background: #2f9e5e; }
+.chess-history-outcome.loss { background: #c24444; }
+.chess-history-outcome.draw { background: var(--muted); }
+.chess-history-list .chess-dot { display: inline-block; vertical-align: -1px; }
+.chess-history-link { font-weight: 600; }

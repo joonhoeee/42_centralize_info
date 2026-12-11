@@ -39,7 +39,8 @@ test("pieces are text symbols that phones will not turn into emoji", () => {
 
 test("the chess page opens on one choice: computer, players, or reviewing a pasted game", () => {
   const out = renderToStaticMarkup(createElement(ChessHome, { login: "alice" }));
-  expect(out.match(/<button/g)).toHaveLength(3);
+  expect(out.match(/<button/g)).toHaveLength(4);
+  expect(out).toContain("Your game history");
   expect(out).toContain("<b>vs Computer</b>");
   expect(out).toContain("<b>vs Players</b>");
   expect(out).toContain("<b>Review a game</b>");

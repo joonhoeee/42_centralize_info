@@ -9,7 +9,14 @@ import { Board, Captured, CopyPgnButton, MoveList, positionAfter } from "./Board
 import { GameReview } from "./GameReview";
 
 const SAVE_KEY = "chess:computer";
-export type SavedComputerGame = { level: Level; side: Side; moves: string[]; resigned?: boolean };
+/**
+ * `id` names the game in the history (games saved before the history existed get one when loaded); `recorded` is
+ * set once the server has kept the finished game, so it is sent only once.
+ */
+export type SavedComputerGame = { level: Level; side: Side; moves: string[]; resigned?: boolean; id?: string; recorded?: boolean };
+
+/** A fresh id for a game, for the history. */
+export const newGameId = () => crypto.randomUUID();
 
 /** The game against the computer kept in this browser, so a refresh picks it up again. Null when there is none. */
 export function loadComputerGame(): SavedComputerGame | null {
@@ -50,7 +57,7 @@ function winnerOf(g: SavedComputerGame, chess: ReturnType<typeof positionAfter>[
 
 /** A game against Stockfish, run in this browser. No clock, not rated, never sent to the server. */
 export function ComputerGame({ initial, onExit }: { initial: SavedComputerGame; onExit(): void }) {
-  const [game, setGame] = useState<SavedComputerGame>(initial);
+  const [game, setGame] = useState<SavedComputerGame>(() => ({ ...initial, id: initial.id ?? newGameId() }));
   const [thinking, setThinking] = useState(false);
   const [engineError, setEngineError] = useState(false);
   const [reviewing, setReviewing] = useState(false);
@@ -70,6 +77,25 @@ export function ComputerGame({ initial, onExit }: { initial: SavedComputerGame; 
   }, []);
 
   useEffect(() => saveComputerGame(game), [game]);
+
+  // A finished game goes to the history once. If sending fails it is tried again the next time the page opens it.
+  const finished = Boolean(result) && game.moves.length > 0 && !game.recorded;
+  useEffect(() => {
+    if (!finished) return;
+    let current = true;
+    fetch("/api/chess/history", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id: game.id, level: game.level, side: game.side, moves: game.moves, resigned: Boolean(game.resigned) }),
+    })
+      .then((res) => {
+        if (res.ok && current) setGame((g) => ({ ...g, recorded: true }));
+      })
+      .catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [finished, game.id, game.level, game.side, game.moves, game.resigned]);
 
   useEffect(() => {
     if (!computerToMove || !engine.current) return;

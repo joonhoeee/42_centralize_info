@@ -53,7 +53,7 @@ function useEvals(moves: string[]) {
 }
 
 /** The opening list, loaded only when a review opens. */
-function useOpenings() {
+export function useOpenings() {
   const [openings, setOpenings] = useState<Record<string, string>>({});
   useEffect(() => {
     let current = true;

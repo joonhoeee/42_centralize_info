@@ -7,7 +7,8 @@ import { LEVELS, type Level } from "@/lib/chess/levels";
 import { parsePgn } from "@/lib/chess/pgn";
 import type { Side } from "@/lib/chess/settings";
 import { pieceGlyph } from "./Board";
-import { ComputerGame, loadComputerGame, type SavedComputerGame } from "./ComputerGame";
+import { ComputerGame, loadComputerGame, newGameId, type SavedComputerGame } from "./ComputerGame";
+import { GameHistory } from "./GameHistory";
 import { GameReview, GradeIcon } from "./GameReview";
 import { Lobbies } from "./Lobbies";
 import { LiveGame } from "./LiveGame";
@@ -20,7 +21,9 @@ type Screen =
   | { kind: "players" }
   | { kind: "live"; id: string }
   | { kind: "paste"; text: string }
-  | { kind: "review"; moves: string[]; white: string; black: string; text: string };
+  | { kind: "history" }
+  /** A review, and the screen "Back" returns to. */
+  | { kind: "review"; moves: string[]; white: string; black: string; orientation: Side; back: Screen };
 
 /**
  * The chess page: first a choice between the computer and other players. If you have a live game or lobby
@@ -58,7 +61,7 @@ export function ChessHome({ login }: { login: string }) {
                 <span className="piece b">{pieceGlyph("k")}</span>
               </span>
               <b>vs Computer</b>
-              <span className="muted">Stockfish, at the level you pick. Your game is kept in this browser.</span>
+              <span className="muted">Stockfish, at the level you pick. Finished games go to your history.</span>
             </button>
             <button type="button" className="chess-mode" onClick={() => setScreen({ kind: "players" })}>
               <span className="chess-mode-art" aria-hidden="true">
@@ -77,6 +80,9 @@ export function ChessHome({ login }: { login: string }) {
               <span className="muted">Paste a game in PGN from anywhere and see where it was won and lost.</span>
             </button>
           </div>
+          <button type="button" className="chess-history-link" onClick={() => setScreen({ kind: "history" })}>
+            Your game history ›
+          </button>
         </section>
       )}
       {screen.kind === "level" && (
@@ -92,7 +98,7 @@ export function ChessHome({ login }: { login: string }) {
       {screen.kind === "side" && (
         <Choice title="Which side do you want to play?" back={() => setScreen({ kind: "level" })}>
           {(["w", "b"] as Side[]).map((side) => (
-            <button key={side} type="button" onClick={() => setScreen({ kind: "computer", game: { level: screen.level, side, moves: [] } })}>
+            <button key={side} type="button" onClick={() => setScreen({ kind: "computer", game: { level: screen.level, side, moves: [], id: newGameId() } })}>
               {side === "w" ? "White (you move first)" : "Black"}
             </button>
           ))}
@@ -101,15 +107,23 @@ export function ChessHome({ login }: { login: string }) {
       {screen.kind === "computer" && <ComputerGame key={JSON.stringify(screen.game)} initial={screen.game} onExit={home} />}
       {screen.kind === "players" && <Lobbies login={login} onGame={(id) => setScreen({ kind: "live", id })} onBack={home} />}
       {screen.kind === "live" && <LiveGame id={screen.id} login={login} onExit={home} />}
+      {screen.kind === "history" && (
+        <GameHistory
+          onBack={home}
+          onReview={(g) => setScreen({ kind: "review", moves: g.moves, white: g.white, black: g.black, orientation: g.you, back: { kind: "history" } })}
+        />
+      )}
       {screen.kind === "paste" && (
         <PasteGame
           initial={screen.text}
           onBack={home}
-          onReview={(text, game) => setScreen({ kind: "review", text, moves: game.moves, white: game.white, black: game.black })}
+          onReview={(text, game) =>
+            setScreen({ kind: "review", moves: game.moves, white: game.white, black: game.black, orientation: "w", back: { kind: "paste", text } })
+          }
         />
       )}
       {screen.kind === "review" && (
-        <GameReview moves={screen.moves} white={screen.white} black={screen.black} orientation="w" onClose={() => setScreen({ kind: "paste", text: screen.text })} />
+        <GameReview moves={screen.moves} white={screen.white} black={screen.black} orientation={screen.orientation} onClose={() => setScreen(screen.back)} />
       )}
       <p className="muted chess-credit">
         Computer opponent: Stockfish (GPL-3.0), source at{" "}

@@ -234,3 +234,16 @@ export function whiteShare(score: number): number {
   if (Math.abs(score) > MATE - 1000) return score > 0 ? 100 : 0;
   return 100 / (1 + Math.exp(-score / 250));
 }
+
+/** The last named opening the game passes through, or null. `openings` is the list `reviewGame` uses. */
+export function openingName(moves: string[], openings: Record<string, string>): string | null {
+  const chess = new Chess();
+  let name: string | null = null;
+  for (const m of moves.slice(0, 40)) {
+    chess.move({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] });
+    const n = openings[openingKey(chess.fen())];
+    if (n === undefined) break;
+    if (n) name = n;
+  }
+  return name;
+}
