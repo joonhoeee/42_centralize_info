@@ -62,6 +62,10 @@
 .chess-arrows .best polygon { fill: #2f9e5e; }
 .chess-arrows .played line { stroke: #e8872f; }
 .chess-arrows .played polygon { fill: #e8872f; }
+/* The player's own marks (right-click): amber arrows and ringed squares. */
+.chess-arrows .user line { stroke: #f4b740; }
+.chess-arrows .user polygon { fill: #f4b740; }
+.csq.marked { background-image: radial-gradient(circle closest-side, transparent 84%, rgb(214 69 69 / 0.9) 86%, rgb(214 69 69 / 0.9) 97%, transparent 99%); }
 
 .chess-promote { position: absolute; inset: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; align-content: center; border-radius: 14px; background: rgb(15 26 42 / 0.8); backdrop-filter: blur(3px); }
 .chess-promote button:not(.link) { background: #e3eae7; border: 0; border-radius: 8px; width: 20%; aspect-ratio: 1; }
@@ -168,3 +172,21 @@ p.chess-moves { padding: 0; font-family: inherit; columns: auto; }
 .chess-paste { display: grid; gap: 10px; width: 100%; max-width: 640px; }
 .chess-paste textarea { font: inherit; font-family: var(--font-num); font-size: var(--fs-s); min-height: 200px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: inherit; resize: vertical; }
 .chess-paste .chess-actions { align-items: center; }
+
+/* Review: eval bar beside the board, the number on top. */
+.chess-review-boardrow { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 8px; }
+.chess-evalbar { position: relative; display: flex; flex-direction: column; border-radius: 8px; overflow: hidden; background: #2a3138; box-shadow: inset 0 0 0 1px var(--screen-line); }
+.chess-evalbar .fill { position: absolute; left: 0; right: 0; background: #eef2f0; transition: height 300ms ease; }
+.chess-evalbar.white-bottom .fill { bottom: 0; }
+.chess-evalbar.white-top .fill { top: 0; }
+.chess-evalbar .value { position: relative; z-index: 1; margin: 4px 2px 0; padding: 2px 0; border-radius: 4px; text-align: center; font-family: var(--font-num); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; background: var(--g-amber); color: #15202b; letter-spacing: -0.03em; }
+@media (prefers-reduced-motion: reduce) { .chess-evalbar .fill { transition: none; } }
+/* Engine lines and the player's side line. */
+.chess-review-engine { display: grid; gap: 4px; }
+.chess-review-engine p { margin: 0; }
+.chess-review-line { font-family: var(--font-num); font-size: var(--fs-s); line-height: 1.6; }
+.chess-review-line .no { color: var(--muted); margin-right: 2px; }
+.chess-review-line .score { display: inline-block; min-width: 5ch; padding: 0 5px; margin-right: 4px; border-radius: 4px; text-align: center; background: var(--screen); color: var(--screen-ink); }
+.chess-review-line .mv { all: unset; cursor: pointer; border-radius: 3px; padding: 0 2px; }
+.chess-review-line .mv:hover, .chess-review-line .mv:focus-visible { background: var(--surface); outline: 1px solid var(--g-amber); }
+@media (max-width: 720px) { .chess-review-boardrow { grid-template-columns: 22px minmax(0, 1fr); gap: 6px; } .chess-evalbar .value { font-size: 9px; } }

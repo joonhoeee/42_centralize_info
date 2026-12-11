@@ -71,3 +71,77 @@ export function createEngine(workerUrl = ENGINE_URL): Engine {
     },
   };
 }
+
+/** How deep, and how many lines, the review's live analysis of the shown position goes. */
+export const LIVE_DEPTH = 18;
+export const LIVE_LINES = 3;
+
+/** The engine's top lines for one position, best first; scores are for the side to move. */
+export type Lines = Candidate[];
+
+export type Analyser = {
+  /** Looks at `fen`, calling `onLines` as each deeper answer arrives. A new call replaces the one before. */
+  analyse(fen: string, onLines: (lines: Lines) => void): void;
+  stop(): void;
+  quit(): void;
+};
+
+/**
+ * A second engine for the review's "analysis board": it follows whatever position is shown, stopping the old
+ * search as soon as the position changes, and reports its lines as they deepen.
+ */
+export function createAnalyser(workerUrl = ENGINE_URL): Analyser {
+  const worker = new Worker(workerUrl);
+  let searching = false;
+  let next: { fen: string; onLines: (lines: Lines) => void } | null = null;
+  let active: { onLines: (lines: Lines) => void; lines: Map<number, Candidate> } | null = null;
+
+  const start = () => {
+    if (!next) return;
+    const job = next;
+    next = null;
+    active = { onLines: job.onLines, lines: new Map() };
+    searching = true;
+    worker.postMessage("setoption name Skill Level value 20");
+    worker.postMessage(`setoption name MultiPV value ${LIVE_LINES}`);
+    worker.postMessage(`position fen ${job.fen}`);
+    worker.postMessage(`go depth ${LIVE_DEPTH}`);
+  };
+  const halt = () => {
+    active = null;
+    if (searching) worker.postMessage("stop");
+  };
+
+  worker.onmessage = (e: MessageEvent) => {
+    const line = String(e.data);
+    if (line.startsWith("bestmove")) {
+      searching = false;
+      active = null;
+      return start();
+    }
+    // Bound lines are a search still settling; wait for the exact score.
+    if (!active || / (upper|lower)bound /.test(line)) return;
+    const c = parseCandidate(line);
+    if (!c) return;
+    active.lines.set(c.rank, c);
+    active.onLines([...active.lines.values()].sort((a, b) => a.rank - b.rank));
+  };
+  worker.postMessage("uci");
+
+  return {
+    analyse(fen, onLines) {
+      next = { fen, onLines };
+      if (searching) halt();
+      else start();
+    },
+    stop() {
+      next = null;
+      halt();
+    },
+    quit() {
+      next = null;
+      active = null;
+      worker.terminate();
+    },
+  };
+}

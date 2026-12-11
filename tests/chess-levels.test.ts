@@ -22,15 +22,16 @@ test("four levels, weakest first, and old saved levels still load", () => {
 });
 
 test("candidate moves are read from info lines, mates scored above any material", () => {
-  expect(parseCandidate("info depth 2 seldepth 2 multipv 3 score cp -35 nodes 40 nps 1 time 1 pv g1f3 d7d5")).toEqual({ rank: 3, move: "g1f3", score: -35 });
-  expect(parseCandidate("info depth 5 score cp 12 upperbound nodes 9 pv e2e4")).toEqual({ rank: 1, move: "e2e4", score: 12 });
+  expect(parseCandidate("info depth 2 seldepth 2 multipv 3 score cp -35 nodes 40 nps 1 time 1 pv g1f3 d7d5")).toEqual({ rank: 3, move: "g1f3", score: -35, pv: ["g1f3", "d7d5"], depth: 2 });
+  expect(parseCandidate("info depth 5 score cp 12 upperbound nodes 9 pv e2e4")).toEqual({ rank: 1, move: "e2e4", score: 12, pv: ["e2e4"], depth: 5 });
+  expect(parseCandidate("info depth 9 multipv 1 score cp 5 pv e7e8q d8e8 a2a4")!.pv).toEqual(["e7e8q", "d8e8", "a2a4"]);
   expect(parseCandidate("info depth 4 multipv 1 score mate 2 pv d1h5 g7g6")!.score).toBeGreaterThan(90_000);
   expect(parseCandidate("info depth 4 multipv 2 score mate -1 pv a2a3")!.score).toBeLessThan(-90_000);
   expect(parseCandidate("info string NNUE enabled")).toBeNull();
   expect(parseCandidate("bestmove e2e4")).toBeNull();
 });
 
-const cands: Candidate[] = [
+const cands: Pick<Candidate, "rank" | "move" | "score">[] = [
   { rank: 1, move: "a", score: 100 },
   { rank: 2, move: "b", score: 50 },
   { rank: 3, move: "c", score: -300 },
@@ -53,7 +54,7 @@ test("weaker levels pick within their margin, and sometimes any legal move", () 
 });
 
 test("a found mate is never thrown away by the margin, and no candidates falls back to the engine's move", () => {
-  const mate: Candidate[] = [{ rank: 1, move: "m", score: 99_998 }, ...cands];
+  const mate: Pick<Candidate, "rank" | "move" | "score">[] = [{ rank: 1, move: "m", score: 99_998 }, ...cands];
   expect(chooseMove(LEVELS.easy, mate, "m", legal, seq(0.9, 0.99))).toBe("m");
   expect(chooseMove(LEVELS.easy, [], "e2e4", legal, seq(0.9))).toBe("e2e4");
 });

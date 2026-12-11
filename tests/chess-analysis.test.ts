@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { Chess } from "chess.js";
-import { MATE, finalEval, gradeCounts, gradeFor, isSacrifice, lossFor, mateName, openingKey, openingOf, reviewGame, type PositionEval } from "@/lib/chess/analysis";
+import { MATE, finalEval, gradeCounts, gradeFor, isSacrifice, lineSan, lossFor, mateName, openingKey, openingOf, reviewGame, whiteShare, type PositionEval } from "@/lib/chess/analysis";
 import { evalText } from "@/components/chess/GameReview";
 
 const openings: Record<string, string> = JSON.parse(readFileSync("public/chess/openings.json", "utf8"));
@@ -123,4 +123,29 @@ test("the only good move is Great, but not a plain recapture", () => {
   ev[3] = { best: "d8d5", score: 0, second: -300 };
   ev[4] = { best: null, score: 0 };
   expect(reviewGame(recapture, ev, {})[3].grade).toBe("best");
+});
+
+test("engine lines are written out with move numbers, up to 20 moves", () => {
+  const start = new Chess().fen();
+  expect(lineSan(start, ["e2e4", "e7e5", "g1f3"])).toEqual([
+    { uci: "e2e4", san: "e4", no: "1." },
+    { uci: "e7e5", san: "e5", no: null },
+    { uci: "g1f3", san: "Nf3", no: "2." },
+  ]);
+  const black = play(["e2e4"]).chess.fen();
+  expect(lineSan(black, ["e7e5", "g1f3"]).map((m) => m.no)).toEqual(["1...", "2."]);
+  // An illegal move (a stale line) ends it.
+  expect(lineSan(start, ["e2e4", "e2e4"])).toHaveLength(1);
+  // Knights shuffling out and back: legal forever, so only the 20-move cap stops it.
+  const shuffle = (n: number) => Array.from({ length: n }, (_, i) => ["g1f3", "g8f6", "f3g1", "f6g8"][i % 4]);
+  expect(lineSan(start, shuffle(30), 20)).toHaveLength(30);
+  expect(lineSan(start, shuffle(60), 20)).toHaveLength(40);
+});
+
+test("the eval bar is half full when level and fills towards the side ahead", () => {
+  expect(whiteShare(0)).toBe(50);
+  expect(whiteShare(300)).toBeGreaterThan(70);
+  expect(whiteShare(-300)).toBeLessThan(30);
+  expect(whiteShare(MATE - 2)).toBe(100);
+  expect(whiteShare(-(MATE - 2))).toBe(0);
 });

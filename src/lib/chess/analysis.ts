@@ -203,3 +203,34 @@ export function gradeCounts(reviews: MoveReview[], side: Side): Record<Grade, nu
 export function openingOf(reviews: MoveReview[]): string | null {
   return reviews.reduce<string | null>((name, r) => r.opening ?? name, null);
 }
+
+/** One move of an engine line or a side line, with the move number to print before it (when one is due). */
+export type LineMove = { uci: string; san: string; no: string | null };
+
+/**
+ * UCI moves from `fen` written out in SAN with move numbers ("13.", or "13..." when Black starts), up to
+ * `maxMoves` full moves. Stops early at a move that isn't legal (an engine line from a stale position).
+ */
+export function lineSan(fen: string, uci: string[], maxMoves = 20): LineMove[] {
+  const chess = new Chess(fen);
+  let no = Number(fen.split(" ")[5] ?? 1);
+  const out: LineMove[] = [];
+  for (const m of uci.slice(0, maxMoves * 2)) {
+    const white = chess.turn() === "w";
+    let move: Move;
+    try {
+      move = chess.move({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] });
+    } catch {
+      break;
+    }
+    out.push({ uci: m, san: move.san, no: white ? `${no}.` : out.length === 0 ? `${no}...` : null });
+    if (!white) no++;
+  }
+  return out;
+}
+
+/** How full the eval bar is for White, 0–100: half at level, filling towards 100 as White gets ahead. */
+export function whiteShare(score: number): number {
+  if (Math.abs(score) > MATE - 1000) return score > 0 ? 100 : 0;
+  return 100 / (1 + Math.exp(-score / 250));
+}

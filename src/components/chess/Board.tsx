@@ -37,6 +37,8 @@ type Props = {
   orientation: Side;
   /** Whether the player may move now. They may only move the side to move, and only when it is `orientation`. */
   movable: boolean;
+  /** Let either side move (an analysis board), not just `orientation`. */
+  anySide?: boolean;
   lastMove: [string, string] | null;
   onMove(uci: string): void;
   /** Arrows drawn over the board, e.g. the better move in a review. */
@@ -45,15 +47,36 @@ type Props = {
   badge?: { square: string; node: React.ReactNode } | null;
 };
 
-export type Arrow = { from: string; to: string; kind: "best" | "played" };
+export type Arrow = { from: string; to: string; kind: "best" | "played" | "user" };
 
-/** The board: tap a piece then a square, or drag it. Legal squares are marked; a pawn reaching the end asks what it becomes. */
-export function Board({ fen, orientation, movable, lastMove, onMove, arrows = [], badge = null }: Props) {
+/** The player's own marks: arrows and ringed squares, kept for one position only. */
+type Marks = { fen: string; arrows: { from: string; to: string }[]; squares: string[] };
+
+/** Adds the mark if it isn't there, removes it if it is. */
+export function toggleMark(marks: Omit<Marks, "fen">, from: string, to: string): Omit<Marks, "fen"> {
+  if (from === to) {
+    const has = marks.squares.includes(from);
+    return { ...marks, squares: has ? marks.squares.filter((s) => s !== from) : [...marks.squares, from] };
+  }
+  const has = marks.arrows.some((a) => a.from === from && a.to === to);
+  return { ...marks, arrows: has ? marks.arrows.filter((a) => !(a.from === from && a.to === to)) : [...marks.arrows, { from, to }] };
+}
+
+/**
+ * The board: tap a piece then a square, or drag it. Legal squares are marked; a pawn reaching the end asks what it
+ * becomes. Right-drag draws an arrow, right-click rings a square, and a left click clears them.
+ */
+export function Board({ fen, orientation, movable, anySide = false, lastMove, onMove, arrows = [], badge = null }: Props) {
   const chess = useMemo(() => new Chess(fen), [fen]);
   const [picked, setPicked] = useState<Square | null>(null);
   const [promoting, setPromoting] = useState<{ from: Square; to: Square } | null>(null);
   const turn = chess.turn();
-  const canMove = movable && turn === orientation;
+  const canMove = movable && (anySide || turn === orientation);
+  const [stored, setMarks] = useState<Marks>({ fen, arrows: [], squares: [] });
+  // Marks belong to the position they were drawn on; a move clears them.
+  const marks = stored.fen === fen ? stored : { fen, arrows: [], squares: [] };
+  const [markFrom, setMarkFrom] = useState<string | null>(null);
+  const allArrows: Arrow[] = [...arrows, ...marks.arrows.map((a) => ({ ...a, kind: "user" as const }))];
   const targets = useMemo(
     () => (picked && canMove ? new Set(chess.moves({ square: picked, verbose: true }).map((m) => m.to)) : new Set<string>()),
     [chess, picked, canMove],
@@ -86,7 +109,7 @@ export function Board({ fen, orientation, movable, lastMove, onMove, arrows = []
 
   return (
     <div className="chess-board-wrap">
-      <div className="chess-board" role="grid" aria-label="Chess board">
+      <div className="chess-board" role="grid" aria-label="Chess board" onContextMenu={(e) => e.preventDefault()}>
         {ranks.flatMap((rank, r) =>
           files.map((file, f) => {
             const sq = `${file}${rank}` as Square;
@@ -99,6 +122,7 @@ export function Board({ fen, orientation, movable, lastMove, onMove, arrows = []
               sq === picked && "picked",
               targets.has(sq) && (piece ? "target capture" : "target"),
               lastMove && (lastMove[0] === sq || lastMove[1] === sq) && "last",
+              marks.squares.includes(sq) && "marked",
             ]
               .filter(Boolean)
               .join(" ");
@@ -110,6 +134,15 @@ export function Board({ fen, orientation, movable, lastMove, onMove, arrows = []
                 className={cls}
                 aria-label={label}
                 onClick={() => press(sq)}
+                onPointerDown={(e) => {
+                  if (e.button === 2) return setMarkFrom(sq);
+                  if (e.button === 0 && (marks.arrows.length || marks.squares.length)) setMarks({ fen, arrows: [], squares: [] });
+                }}
+                onPointerUp={(e) => {
+                  if (e.button !== 2 || !markFrom) return;
+                  setMarks({ fen, ...toggleMark(marks, markFrom, sq) });
+                  setMarkFrom(null);
+                }}
                 onDragOver={(e) => picked && targets.has(sq) && e.preventDefault()}
                 onDrop={(e) => {
                   e.preventDefault();
@@ -132,9 +165,9 @@ export function Board({ fen, orientation, movable, lastMove, onMove, arrows = []
             );
           }),
         )}
-        {arrows.length > 0 && (
+        {allArrows.length > 0 && (
           <svg className="chess-arrows" viewBox="0 0 8 8" aria-hidden="true">
-            {arrows.map((a) => (
+            {allArrows.map((a) => (
               <ArrowShape key={a.kind + a.from + a.to} arrow={a} orientation={orientation} />
             ))}
           </svg>

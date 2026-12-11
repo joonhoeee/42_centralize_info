@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { Board, GLYPHS } from "@/components/chess/Board";
+import { Board, GLYPHS, toggleMark } from "@/components/chess/Board";
 import { ChessHome } from "@/components/chess/ChessHome";
 
 vi.mock("next/link", () => ({
@@ -44,4 +44,14 @@ test("the chess page opens on one choice: computer, players, or reviewing a past
   expect(out).toContain("<b>vs Players</b>");
   expect(out).toContain("<b>Review a game</b>");
   expect(out).toContain('href="https://github.com/official-stockfish/Stockfish"');
+});
+
+test("right-click marks toggle: a drag adds or removes an arrow, a click rings or un-rings a square", () => {
+  const none = { arrows: [], squares: [] };
+  const a = toggleMark(none, "e2", "e4");
+  expect(a).toEqual({ arrows: [{ from: "e2", to: "e4" }], squares: [] });
+  expect(toggleMark(a, "e2", "e4")).toEqual(none);
+  const b = toggleMark(a, "d5", "d5");
+  expect(b.squares).toEqual(["d5"]);
+  expect(toggleMark(b, "d5", "d5").squares).toEqual([]);
 });

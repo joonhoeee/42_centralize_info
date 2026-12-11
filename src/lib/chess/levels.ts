@@ -33,7 +33,8 @@ export function parseBestMove(line: string): string | null {
   return m ? m[1] : null;
 }
 
-export type Candidate = { rank: number; move: string; score: number };
+/** One of the engine's lines: its rank, first move, score for the side to move, the whole line, and the depth. */
+export type Candidate = { rank: number; move: string; score: number; pv: string[]; depth: number };
 
 const MATE = 100_000;
 
@@ -42,20 +43,22 @@ const MATE = 100_000;
  * centipawns for the side to move (a mate counts as huge, sooner mates higher). Null for any other line.
  */
 export function parseCandidate(line: string): Candidate | null {
-  const pv = / pv ([a-h][1-8][a-h][1-8][qrbn]?)/.exec(line);
+  const pv = / pv ((?:[a-h][1-8][a-h][1-8][qrbn]?\s*)+)/.exec(line);
   const score = / score (cp|mate) (-?\d+)/.exec(line);
   if (!line.startsWith("info ") || !pv || !score) return null;
   const rank = Number(/ multipv (\d+)/.exec(line)?.[1] ?? 1);
   const n = Number(score[2]);
   const value = score[1] === "cp" ? n : n > 0 ? MATE - n : -MATE - n;
-  return { rank, move: pv[1], score: value };
+  const moves = pv[1].trim().split(/\s+/);
+  const depth = Number(/ depth (\d+)/.exec(line)?.[1] ?? 0);
+  return { rank, move: moves[0], score: value, pv: moves, depth };
 }
 
 /**
  * The move the computer plays. `candidates` are the engine's top moves, `best` its own answer, `legal` every
  * legal move in UCI. `rand` returns a number in [0, 1).
  */
-export function chooseMove(style: LevelStyle, candidates: Candidate[], best: string | null, legal: string[], rand: () => number = Math.random): string | null {
+export function chooseMove(style: LevelStyle, candidates: Pick<Candidate, "move" | "score">[], best: string | null, legal: string[], rand: () => number = Math.random): string | null {
   const pickFrom = <T,>(xs: T[]) => xs[Math.min(xs.length - 1, Math.floor(rand() * xs.length))];
   if (legal.length && rand() < style.randomMove) return pickFrom(legal);
   if (!candidates.length) return best;

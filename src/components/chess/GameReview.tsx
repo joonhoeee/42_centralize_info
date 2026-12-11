@@ -1,9 +1,9 @@
 "use client";
 
 import { Chess } from "chess.js";
-import { useEffect, useMemo, useState } from "react";
-import { GRADE_LABEL, MATE, finalEval, forWhite, gradeCounts, openingOf, reviewGame, type Grade, type MoveReview, type PositionEval } from "@/lib/chess/analysis";
-import { createEngine } from "@/lib/chess/engine";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { GRADE_LABEL, MATE, finalEval, forWhite, gradeCounts, lineSan, openingOf, reviewGame, whiteShare, type Grade, type MoveReview, type PositionEval } from "@/lib/chess/analysis";
+import { LIVE_DEPTH, createAnalyser, createEngine, type Analyser, type Lines } from "@/lib/chess/engine";
 import type { Side } from "@/lib/chess/settings";
 import { Board, type Arrow, positionAfter } from "./Board";
 
@@ -95,66 +95,115 @@ export function GradeIcon({ grade, title = true }: { grade: Grade; title?: boole
 
 const MOVE_NO = (r: MoveReview) => `${Math.ceil(r.ply / 2)}.${r.side === "b" ? ".." : ""}`;
 
-/** A finished game, move by move: grades, the better move as an arrow, the opening and well-known patterns. */
+/** The engine's live lines for the shown position, restarted whenever it changes. */
+function useLiveLines(fen: string, over: boolean) {
+  const analyser = useRef<Analyser | null>(null);
+  const [state, setState] = useState<{ fen: string; lines: Lines }>({ fen, lines: [] });
+  useEffect(() => {
+    try {
+      analyser.current = createAnalyser();
+    } catch {
+      analyser.current = null;
+    }
+    return () => analyser.current?.quit();
+  }, []);
+  useEffect(() => {
+    if (over) return analyser.current?.stop();
+    analyser.current?.analyse(fen, (lines) => setState({ fen, lines }));
+  }, [fen, over]);
+  // Lines from an earlier position are dropped as soon as the position changes.
+  return state.fen === fen ? state.lines : [];
+}
+
+/**
+ * A finished game, move by move: grades, the better move as an arrow, the opening and well-known patterns. The
+ * board is also an analysis board: move any piece to try a side line, with the engine's best lines for whatever
+ * position is shown.
+ */
 export function GameReview({ moves, white, black, orientation, onClose }: { moves: string[]; white: string; black: string; orientation: Side; onClose(): void }) {
   const { evals, failed } = useEvals(moves);
   const openings = useOpenings();
   const reviews = useMemo(() => reviewGame(moves, evals, openings), [moves, evals, openings]);
   const [ply, setPly] = useState(moves.length);
+  /** Moves tried from `ply` that leave the game: the side line being explored. */
+  const [side, setSide] = useState<string[]>([]);
   const [flipped, setFlipped] = useState(false);
   const done = evals.filter(Boolean).length;
   const total = moves.length + 1;
+  const exploring = side.length > 0;
+
+  const goTo = (p: number) => {
+    setSide([]);
+    setPly(Math.max(0, Math.min(moves.length, p)));
+  };
+  const back = () => (exploring ? setSide((v) => v.slice(0, -1)) : goTo(ply - 1));
+  const forward = () => !exploring && goTo(ply + 1);
+  const play = (uci: string[]) => {
+    if (!exploring && uci.length === 1 && moves[ply] === uci[0]) return goTo(ply + 1);
+    setSide((v) => [...v, ...uci]);
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      const to = { ArrowLeft: ply - 1, ArrowRight: ply + 1, Home: 0, End: moves.length }[e.key];
-      if (to === undefined) return;
+      const act = { ArrowLeft: back, ArrowRight: forward, Home: () => goTo(0), End: () => goTo(moves.length) }[e.key];
+      if (!act) return;
       e.preventDefault();
-      setPly(Math.max(0, Math.min(moves.length, to)));
+      act();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [ply, moves.length]);
+  });
 
-  const { fen, lastMove } = positionAfter(moves.slice(0, ply));
-  const shown = ply > 0 ? reviews[ply - 1] : null;
+  const base = positionAfter(moves.slice(0, ply));
+  const { fen, lastMove, chess } = exploring ? positionAfter([...moves.slice(0, ply), ...side]) : base;
+  const over = chess.isGameOver();
+  const lines = useLiveLines(fen, over);
+  const turn = chess.turn();
+  const final = finalEval(chess);
+  const score = final ? final.score : lines[0] ? forWhite(lines[0].score, turn) : !exploring ? evals[ply]?.score : undefined;
+
+  const shown = !exploring && ply > 0 ? reviews[ply - 1] : null;
+  const top = lines[0];
   const arrows: Arrow[] = shown?.better
     ? [
         { from: shown.uci.slice(0, 2), to: shown.uci.slice(2, 4), kind: "played" },
         { from: shown.better.uci.slice(0, 2), to: shown.better.uci.slice(2, 4), kind: "best" },
       ]
-    : [];
+    : top
+      ? [{ from: top.move.slice(0, 2), to: top.move.slice(2, 4), kind: "best" }]
+      : [];
   const opening = openingOf(reviews);
-  const score = evals[ply]?.score;
+  const shownSide: Side = flipped ? (orientation === "w" ? "b" : "w") : orientation;
 
   return (
     <section className="card chess-game chess-review">
       <div className="chess-board-col">
-        <EvalGraph evals={evals} total={total} ply={ply} reviews={reviews} onPick={setPly} />
-        <Board
-          fen={fen}
-          orientation={flipped ? (orientation === "w" ? "b" : "w") : orientation}
-          movable={false}
-          lastMove={lastMove}
-          onMove={() => {}}
-          arrows={arrows}
-          badge={shown?.grade ? { square: shown.uci.slice(2, 4), node: <GradeIcon grade={shown.grade} /> } : null}
-        />
+        <EvalGraph evals={evals} total={total} ply={ply} reviews={reviews} onPick={goTo} />
+        <div className="chess-review-boardrow">
+          <EvalBar score={score} bottom={shownSide} />
+          <Board
+            fen={fen}
+            orientation={shownSide}
+            movable={!over}
+            anySide
+            lastMove={lastMove}
+            onMove={(uci) => play([uci])}
+            arrows={arrows}
+            badge={shown?.grade ? { square: shown.uci.slice(2, 4), node: <GradeIcon grade={shown.grade} /> } : null}
+          />
+        </div>
         <p className="chess-review-nav">
-          <button type="button" aria-label="First move" onClick={() => setPly(0)} disabled={ply === 0}>
+          <button type="button" aria-label="First move" onClick={() => goTo(0)} disabled={ply === 0 && !exploring}>
             ⏮
           </button>
-          <button type="button" aria-label="Previous move" onClick={() => setPly(ply - 1)} disabled={ply === 0}>
+          <button type="button" aria-label="Previous move" onClick={back} disabled={ply === 0 && !exploring}>
             ◀
           </button>
-          <span className="chess-review-eval" title="Engine evaluation, from White's side">
-            {score === undefined ? "…" : evalText(score)}
-          </span>
-          <button type="button" aria-label="Next move" onClick={() => setPly(ply + 1)} disabled={ply === moves.length}>
+          <button type="button" aria-label="Next move" onClick={forward} disabled={exploring || ply === moves.length}>
             ▶
           </button>
-          <button type="button" aria-label="Last move" onClick={() => setPly(moves.length)} disabled={ply === moves.length}>
+          <button type="button" aria-label="Last move" onClick={() => goTo(moves.length)} disabled={ply === moves.length && !exploring}>
             ⏭
           </button>
           <button type="button" aria-label="Flip board" title="Flip board" onClick={() => setFlipped((f) => !f)}>
@@ -166,14 +215,38 @@ export function GameReview({ moves, white, black, orientation, onClose }: { move
         <h2>Game review</h2>
         {opening && <p className="chess-review-opening">{opening}</p>}
         <p className="muted" role="status">
-          {failed ? "The engine couldn't start, so moves can't be graded. Try reloading the page." : done < total ? `Analysing… ${done} of ${total} positions` : "Analysis complete. Use ← → to step through."}
+          {failed
+            ? "The engine couldn't start, so moves can't be graded. Try reloading the page."
+            : done < total
+              ? `Grading moves… ${done} of ${total} positions`
+              : "Move any piece to try your own line. Use ← → to step through."}
         </p>
+        <EngineLines fen={fen} lines={lines} over={over} onPlay={play} />
+        {exploring ? (
+          <div className="chess-review-card">
+            <p>
+              <b>Your line</b> from move {Math.floor(ply / 2) + 1}{" "}
+              <button type="button" className="link" onClick={() => setSide([])}>
+                Back to the game
+              </button>
+            </p>
+            <p className="chess-review-line">
+              {lineSan(base.fen, side, Infinity).map((m, i) => (
+                <span key={i}>
+                  {m.no && <span className="no">{m.no}</span>}
+                  {m.san}{" "}
+                </span>
+              ))}
+            </p>
+          </div>
+        ) : (
+          <MoveCard review={shown} />
+        )}
         <Summary reviews={reviews} white={white} black={black} />
-        <MoveCard review={shown} />
         <ol className="chess-review-moves">
           {reviews.map((r) => (
             <li key={r.ply} className={r.side}>
-              <button type="button" aria-current={r.ply === ply ? "true" : undefined} onClick={() => setPly(r.ply)}>
+              <button type="button" aria-current={r.ply === ply && !exploring ? "true" : undefined} onClick={() => goTo(r.ply)}>
                 <span className="no">{MOVE_NO(r)}</span>
                 <span className="san">{r.san}</span>
                 {r.grade && LISTED.includes(r.grade) && <GradeIcon grade={r.grade} />}
@@ -188,6 +261,43 @@ export function GameReview({ moves, white, black, orientation, onClose }: { move
         </p>
       </div>
     </section>
+  );
+}
+
+/** Who is better in the shown position, as a bar beside the board with the number on top. */
+function EvalBar({ score, bottom }: { score: number | undefined; bottom: Side }) {
+  const share = score === undefined ? 50 : whiteShare(score);
+  return (
+    <div className={`chess-evalbar ${bottom === "w" ? "white-bottom" : "white-top"}`} role="img" aria-label={score === undefined ? "Evaluating" : `Evaluation ${evalText(score)}`}>
+      <span className="value">{score === undefined ? "…" : evalText(score)}</span>
+      <span className="fill" style={{ height: `${share}%` }} />
+    </div>
+  );
+}
+
+/** The engine's best lines for the shown position, up to 20 moves each. Click a move to play the line to there. */
+function EngineLines({ fen, lines, over, onPlay }: { fen: string; lines: Lines; over: boolean; onPlay(uci: string[]): void }) {
+  const turn = fen.split(" ")[1] as Side;
+  if (over) return null;
+  return (
+    <div className="chess-review-engine">
+      <p className="muted">
+        Engine{lines[0] ? ` · depth ${Math.min(...lines.map((l) => l.depth))}/${LIVE_DEPTH}` : " · thinking…"}
+      </p>
+      {lines.map((l) => (
+        <p key={l.rank} className="chess-review-line">
+          <b className="score">{evalText(forWhite(l.score, turn))}</b>{" "}
+          {lineSan(fen, l.pv, 20).map((m, i) => (
+            <span key={i}>
+              {m.no && <span className="no">{m.no}</span>}
+              <button type="button" className="mv" onClick={() => onPlay(l.pv.slice(0, i + 1))}>
+                {m.san}
+              </button>{" "}
+            </span>
+          ))}
+        </p>
+      ))}
+    </div>
   );
 }
 
