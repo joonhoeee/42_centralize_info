@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { createEngine, type Engine } from "@/lib/chess/engine";
 import { LEVELS, isLevel, type Level } from "@/lib/chess/levels";
 import type { Side } from "@/lib/chess/settings";
-import { Board, Captured, MoveList, positionAfter } from "./Board";
+import { toPgn, pgnResult } from "@/lib/chess/pgn";
+import { Board, Captured, CopyPgnButton, MoveList, positionAfter } from "./Board";
 
 const SAVE_KEY = "chess:computer";
 export type SavedComputerGame = { level: Level; side: Side; moves: string[]; resigned?: boolean };
@@ -37,6 +38,13 @@ function resultText(g: SavedComputerGame, chess: ReturnType<typeof positionAfter
   if (chess.isThreefoldRepetition()) return "The same position came up three times. It's a draw.";
   if (chess.isDrawByFiftyMoves()) return "Fifty moves without a capture or pawn move. It's a draw.";
   return null;
+}
+
+/** Who won: a side, null for a draw, undefined while the game goes on. */
+function winnerOf(g: SavedComputerGame, chess: ReturnType<typeof positionAfter>["chess"]): Side | null | undefined {
+  if (g.resigned) return g.side === "w" ? "b" : "w";
+  if (chess.isCheckmate()) return chess.turn() === "w" ? "b" : "w";
+  return chess.isGameOver() ? null : undefined;
 }
 
 /** A game against Stockfish, run in this browser. No clock, not rated, never sent to the server. */
@@ -121,6 +129,17 @@ export function ComputerGame({ initial, onExit }: { initial: SavedComputerGame; 
               Resign
             </button>
           )}
+          <CopyPgnButton
+            pgn={() => {
+              const computer = `Stockfish (${LEVELS[game.level].label})`;
+              return toPgn(game.moves, {
+                event: "vs Computer",
+                white: game.side === "w" ? "You" : computer,
+                black: game.side === "b" ? "You" : computer,
+                result: pgnResult(winnerOf(game, chess)),
+              });
+            }}
+          />
           <button type="button" className={result ? "primary" : undefined} onClick={newGame}>
             New game
           </button>

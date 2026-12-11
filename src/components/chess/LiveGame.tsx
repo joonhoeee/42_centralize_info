@@ -5,7 +5,8 @@ import type { GameAction } from "@/app/api/chess/games/[id]/route";
 import type { EndReason } from "@/lib/chess/game";
 import { TIME_CONTROLS, type Side } from "@/lib/chess/settings";
 import type { GameView, PlayerView } from "@/lib/chess/view";
-import { Board, Captured, MoveList, positionAfter } from "./Board";
+import { toPgn, pgnResult } from "@/lib/chess/pgn";
+import { Board, Captured, CopyPgnButton, MoveList, positionAfter } from "./Board";
 
 /** "1:05", or "0:09.4" under ten seconds. */
 export function clockText(ms: number): string {
@@ -208,6 +209,16 @@ export function LiveGame({ id, login, onExit }: { id: string; login: string; onE
               )}
             </>
           )}
+          <CopyPgnButton
+            pgn={() =>
+              toPgn(view.moves, {
+                event: `${control.label} ${view.settings.rated ? "rated" : "casual"} game`,
+                white: view.white?.login ?? "?",
+                black: view.black?.login ?? "?",
+                result: pgnResult(view.result ? view.result.winner : undefined),
+              })
+            }
+          />
           {!playing && (
             <button type="button" className="primary" onClick={onExit}>
               Back to chess

@@ -173,6 +173,25 @@ export function Captured({ fen, side }: { fen: string; side: Side }) {
   );
 }
 
+/** Copies the game, as PGN, to the clipboard. `pgn` is only built when pressed. */
+export function CopyPgnButton({ pgn }: { pgn(): string }) {
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(pgn());
+      setState("copied");
+    } catch {
+      setState("failed");
+    }
+    setTimeout(() => setState("idle"), 2000);
+  };
+  return (
+    <button type="button" onClick={copy} aria-live="polite">
+      {state === "copied" ? "Copied!" : state === "failed" ? "Couldn't copy" : "Copy PGN"}
+    </button>
+  );
+}
+
 /** The moves so far in ordinary notation, numbered in pairs. */
 export function MoveList({ moves }: { moves: string[] }) {
   const san = useMemo(() => {
