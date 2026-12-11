@@ -2,6 +2,7 @@
 
 import { Chess, type Square } from "chess.js";
 import { useMemo, useState } from "react";
+import { materialOf } from "@/lib/chess/material";
 import type { Side } from "@/lib/chess/settings";
 
 /** Text chess symbols, each followed by U+FE0E so phones draw them as text, not emoji. */
@@ -146,6 +147,29 @@ export function Board({ fen, orientation, movable, lastMove, onMove }: Props) {
         </div>
       )}
     </div>
+  );
+}
+
+/** The pieces `side` has captured, grouped by kind, and "+N" when it is ahead on points. */
+export function Captured({ fen, side }: { fen: string; side: Side }) {
+  const { captured, advantage } = useMemo(() => materialOf(fen), [fen]);
+  const taken = captured[side];
+  const lostColor = side === "w" ? "b" : "w";
+  const groups = [...new Set(taken)].map((t) => taken.filter((x) => x === t));
+  const label = taken.length ? `Captured: ${taken.map((t) => NAMES[t]).join(", ")}` : "Nothing captured";
+  return (
+    <span className="chess-captured" aria-label={label + (advantage[side] ? `, ahead by ${advantage[side]}` : "")}>
+      {groups.map((g) => (
+        <span key={g[0]} className="group" aria-hidden="true">
+          {g.map((t, i) => (
+            <span key={i} className={`piece ${lostColor}`}>
+              {pieceGlyph(t)}
+            </span>
+          ))}
+        </span>
+      ))}
+      {advantage[side] > 0 && <span className="adv">+{advantage[side]}</span>}
+    </span>
   );
 }
 

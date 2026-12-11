@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createEngine, type Engine } from "@/lib/chess/engine";
 import { LEVELS, isLevel, type Level } from "@/lib/chess/levels";
 import type { Side } from "@/lib/chess/settings";
-import { Board, MoveList, positionAfter } from "./Board";
+import { Board, Captured, MoveList, positionAfter } from "./Board";
 
 const SAVE_KEY = "chess:computer";
 export type SavedComputerGame = { level: Level; side: Side; moves: string[]; resigned?: boolean };
@@ -48,6 +48,7 @@ export function ComputerGame({ initial, onExit }: { initial: SavedComputerGame; 
   const { fen, lastMove, chess } = positionAfter(game.moves);
   const result = resultText(game, chess);
   const computerToMove = !result && chess.turn() !== game.side;
+  const computerSide: Side = game.side === "w" ? "b" : "w";
 
   useEffect(() => {
     try {
@@ -64,9 +65,10 @@ export function ComputerGame({ initial, onExit }: { initial: SavedComputerGame; 
     if (!computerToMove || !engine.current) return;
     let current = true;
     setThinking(true);
-    engine.current
-      .bestMove(fen, game.level)
-      .then((uci) => {
+    // The weaker levels answer almost instantly; a short pause reads as the computer thinking.
+    const pause = new Promise((r) => setTimeout(r, 500));
+    Promise.all([engine.current.bestMove(fen, game.level), pause])
+      .then(([uci]) => {
         if (!current) return;
         if (!uci) return setEngineError(true);
         setGame((g) => ({ ...g, moves: [...g.moves, uci] }));
@@ -85,7 +87,20 @@ export function ComputerGame({ initial, onExit }: { initial: SavedComputerGame; 
 
   return (
     <section className="card chess-game">
-      <Board fen={fen} orientation={game.side} movable={!result && !computerToMove} lastMove={lastMove} onMove={(uci) => setGame((g) => ({ ...g, moves: [...g.moves, uci] }))} />
+      <div className="chess-board-col">
+        <div className={`chess-player${computerToMove ? " active" : ""}`}>
+          <span className={`chess-dot ${computerSide}`} aria-hidden />
+          <span className="chess-name">Computer</span>
+          <span className="muted">{LEVELS[game.level].label}</span>
+          <Captured fen={fen} side={computerSide} />
+        </div>
+        <Board fen={fen} orientation={game.side} movable={!result && !computerToMove} lastMove={lastMove} onMove={(uci) => setGame((g) => ({ ...g, moves: [...g.moves, uci] }))} />
+        <div className={`chess-player${!result && !computerToMove ? " active" : ""}`}>
+          <span className={`chess-dot ${game.side}`} aria-hidden />
+          <span className="chess-name">You</span>
+          <Captured fen={fen} side={game.side} />
+        </div>
+      </div>
       <div className="chess-side">
         <h2>
           vs Computer · {LEVELS[game.level].label} · you play {game.side === "w" ? "White" : "Black"}

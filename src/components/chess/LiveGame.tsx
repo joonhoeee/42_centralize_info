@@ -5,7 +5,7 @@ import type { GameAction } from "@/app/api/chess/games/[id]/route";
 import type { EndReason } from "@/lib/chess/game";
 import { TIME_CONTROLS, type Side } from "@/lib/chess/settings";
 import type { GameView, PlayerView } from "@/lib/chess/view";
-import { Board, MoveList, positionAfter } from "./Board";
+import { Board, Captured, MoveList, positionAfter } from "./Board";
 
 /** "1:05", or "0:09.4" under ten seconds. */
 export function clockText(ms: number): string {
@@ -140,9 +140,9 @@ export function LiveGame({ id, login, onExit }: { id: string; login: string; onE
   return (
     <section className="card chess-game">
       <div className="chess-board-col">
-        <PlayerBar player={opp === "w" ? view.white : view.black} side={opp} clock={clock(opp)} active={playing && turn === opp} change={view.ratingChange?.[opp]} />
+        <PlayerBar fen={fen} player={opp === "w" ? view.white : view.black} side={opp} clock={clock(opp)} active={playing && turn === opp} change={view.ratingChange?.[opp]} />
         <Board fen={fen} orientation={you} movable={playing && view.you === turn && !sending} lastMove={lastMove} onMove={(uci) => send({ action: "move", uci, ply: view.moves.length })} />
-        <PlayerBar player={you === "w" ? view.white : view.black} side={you} clock={clock(you)} active={playing && turn === you} change={view.ratingChange?.[you]} />
+        <PlayerBar fen={fen} player={you === "w" ? view.white : view.black} side={you} clock={clock(you)} active={playing && turn === you} change={view.ratingChange?.[you]} />
       </div>
       <div className="chess-side">
         <h2>
@@ -220,7 +220,7 @@ export function LiveGame({ id, login, onExit }: { id: string; login: string; onE
   );
 }
 
-function PlayerBar({ player, side, clock, active, change }: { player: PlayerView | null; side: Side; clock: number | null; active: boolean; change?: number }) {
+function PlayerBar({ fen, player, side, clock, active, change }: { fen: string; player: PlayerView | null; side: Side; clock: number | null; active: boolean; change?: number }) {
   return (
     <div className={`chess-player${active ? " active" : ""}`}>
       <span className={`chess-dot ${side}`} aria-hidden />
@@ -232,6 +232,7 @@ function PlayerBar({ player, side, clock, active, change }: { player: PlayerView
           {change !== undefined && ` (${signed(change)})`}
         </span>
       )}
+      <Captured fen={fen} side={side} />
       {clock !== null && <span className={`chess-clock${clock < 10_000 ? " low" : ""}`}>{clockText(clock)}</span>}
     </div>
   );

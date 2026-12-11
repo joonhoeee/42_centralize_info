@@ -70,8 +70,9 @@ export function ChessHome({ login }: { login: string }) {
       {screen.kind === "level" && (
         <Choice title="How hard should the computer play?" back={home}>
           {(Object.keys(LEVELS) as Level[]).map((level) => (
-            <button key={level} type="button" onClick={() => setScreen({ kind: "side", level })}>
-              {LEVELS[level].label}
+            <button key={level} type="button" className="chess-level" onClick={() => setScreen({ kind: "side", level })}>
+              <b>{LEVELS[level].label}</b>
+              <span className="muted">{LEVELS[level].blurb}</span>
             </button>
           ))}
         </Choice>
