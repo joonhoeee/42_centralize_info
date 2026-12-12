@@ -33,8 +33,8 @@
 @media (max-width: 720px) { .xq-board-wrap { padding: 6px; } }
 .chess-dot.xq.w { background: #b3261e; border-color: #b3261e; }
 .chess-dot.xq.b { background: #1d232b; }
-.xq-steps button { min-width: 44px; }
-.xq-replay-moves button.link { padding: 0 4px; border-radius: 4px; }
-.xq-replay-moves button.current { background: var(--g-amber); color: var(--ink); text-decoration: none; }
 /* 9×10 is taller than a chess board: keep the whole board and both player bars on screen. */
 .xq-board-wrap { max-width: max(320px, calc((100vh - 190px) * 0.9)); margin-inline: auto; }
+/* A move's grade, on the corner of the piece that made it. */
+.xq-badge { top: -2%; right: -2%; width: 40%; height: 40%; z-index: 3; }
+.xq-review .chess-review-boardrow .xq-board-wrap { max-width: max(300px, calc((100vh - 260px) * 0.9)); }

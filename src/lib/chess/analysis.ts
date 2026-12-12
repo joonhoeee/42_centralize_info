@@ -58,7 +58,7 @@ export function finalEval(chess: Chess): PositionEval | null {
   return null;
 }
 
-const clamp = (n: number) => Math.max(-CAP, Math.min(CAP, n));
+export const clamp = (n: number) => Math.max(-CAP, Math.min(CAP, n));
 
 /** How much `side` lost by going from `before` to `after` (both scores for White). */
 export function lossFor(side: Side, before: number, after: number): number {
@@ -92,7 +92,7 @@ export function isSacrifice(move: Move, after: Chess): boolean {
 }
 
 /** A gap this big between the best and the second-best move makes finding the best one "Great". */
-const ONLY_MOVE_GAP = 150;
+export const ONLY_MOVE_GAP = 150;
 
 const around = (sq: Square): Square[] => {
   const f = sq.charCodeAt(0);

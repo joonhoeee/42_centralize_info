@@ -15,7 +15,7 @@ import { parseRecord } from "@/lib/xiangqi/record";
 import { XIANGQI_KIT } from "./kit";
 import { XqPiece } from "./XiangqiBoard";
 import { XqComputerGame, loadXqGame, type SavedXqGame } from "./XqComputerGame";
-import { XqReplay } from "./XqReplay";
+import { XqReview } from "./XqReview";
 
 type Screen =
   | { kind: "home" }
@@ -26,7 +26,7 @@ type Screen =
   | { kind: "live"; id: string }
   | { kind: "paste"; text: string }
   | { kind: "history" }
-  | { kind: "replay"; moves: string[]; red: string; black: string; orientation: Side; back: Screen };
+  | { kind: "review"; moves: string[]; red: string; black: string; orientation: Side; back: Screen };
 
 const RELOADED = "xiangqi:reloaded";
 
@@ -110,8 +110,8 @@ export function XiangqiHome({ login }: { login: string }) {
                 <span className="chess-mode-art" aria-hidden="true">
                   <XqPiece type="c" color="w" />
                 </span>
-                <b>Replay a game</b>
-                <span className="muted">Paste a game in WXF or ICCS notation and step through it.</span>
+                <b>Review a game</b>
+                <span className="muted">Paste a game in WXF or ICCS notation and see where it was won and lost.</span>
               </button>
             </div>
             <button type="button" className="chess-history-link" onClick={() => setScreen({ kind: "history" })}>
@@ -146,7 +146,7 @@ export function XiangqiHome({ login }: { login: string }) {
             onReview={(moves) => {
               const computer = `Computer (${LEVELS[screen.game.level].label})`;
               const g = screen.game;
-              setScreen({ kind: "replay", moves, red: g.side === "w" ? "You" : computer, black: g.side === "b" ? "You" : computer, orientation: g.side, back: { kind: "computer", game: { ...g, moves } } });
+              setScreen({ kind: "review", moves, red: g.side === "w" ? "You" : computer, black: g.side === "b" ? "You" : computer, orientation: g.side, back: { kind: "computer", game: { ...g, moves } } });
             }}
           />
         )}
@@ -156,21 +156,21 @@ export function XiangqiHome({ login }: { login: string }) {
             id={screen.id}
             login={login}
             onExit={home}
-            onReview={(moves, you) => setScreen({ kind: "replay", moves, red: "Red", black: "Black", orientation: you, back: { kind: "live", id: screen.id } })}
+            onReview={(moves, you) => setScreen({ kind: "review", moves, red: "Red", black: "Black", orientation: you, back: { kind: "live", id: screen.id } })}
           />
         )}
         {screen.kind === "history" && (
-          <GameHistory onBack={home} onReview={(g) => setScreen({ kind: "replay", moves: g.moves, red: g.white, black: g.black, orientation: g.you, back: { kind: "history" } })} />
+          <GameHistory onBack={home} onReview={(g) => setScreen({ kind: "review", moves: g.moves, red: g.white, black: g.black, orientation: g.you, back: { kind: "history" } })} />
         )}
         {screen.kind === "paste" && (
           <PasteGame
             initial={screen.text}
             onBack={home}
-            onOpen={(text, g) => setScreen({ kind: "replay", moves: g.moves, red: g.red, black: g.black, orientation: "w", back: { kind: "paste", text } })}
+            onOpen={(text, g) => setScreen({ kind: "review", moves: g.moves, red: g.red, black: g.black, orientation: "w", back: { kind: "paste", text } })}
           />
         )}
-        {screen.kind === "replay" && (
-          <XqReplay key={screen.moves.join(" ")} moves={screen.moves} red={screen.red} black={screen.black} orientation={screen.orientation} onClose={() => setScreen(screen.back)} />
+        {screen.kind === "review" && (
+          <XqReview key={screen.moves.join(" ")} moves={screen.moves} red={screen.red} black={screen.black} orientation={screen.orientation} onClose={() => setScreen(screen.back)} />
         )}
         <p className="muted chess-credit">
           Computer opponent: Fairy-Stockfish (GPL-3.0), source at{" "}
@@ -203,7 +203,7 @@ function PasteGame({ initial, onBack, onOpen }: { initial: string; onBack(): voi
   const [error, setError] = useState<string | null>(null);
   return (
     <section className="chess-choice">
-      <h1>Replay a game</h1>
+      <h1>Review a game</h1>
       <form
         className="chess-paste"
         onSubmit={(e) => {
@@ -234,7 +234,7 @@ function PasteGame({ initial, onBack, onOpen }: { initial: string; onBack(): voi
         )}
         <p className="chess-actions">
           <button type="submit" className="primary">
-            Replay
+            Review
           </button>
           <button type="button" className="link" onClick={onBack}>
             ‹ Back

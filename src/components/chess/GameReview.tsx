@@ -2,7 +2,7 @@
 
 import { Chess } from "chess.js";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { GRADE_LABEL, MATE, finalEval, forWhite, gradeCounts, lineSan, openingOf, reviewGame, whiteShare, type Grade, type MoveReview, type PositionEval } from "@/lib/chess/analysis";
+import { GRADE_LABEL, MATE, finalEval, forWhite, gradeCounts, lineSan, type LineMove, openingOf, reviewGame, whiteShare, type Grade, type MoveReview, type PositionEval } from "@/lib/chess/analysis";
 import { LIVE_DEPTH, createAnalyser, createEngine, type Analyser, type Lines } from "@/lib/chess/engine";
 import type { Side } from "@/lib/chess/settings";
 import { Board, type Arrow, positionAfter } from "./Board";
@@ -94,7 +94,7 @@ export function GradeIcon({ grade, title = true }: { grade: Grade; title?: boole
   );
 }
 
-const MOVE_NO = (r: MoveReview) => `${Math.ceil(r.ply / 2)}.${r.side === "b" ? ".." : ""}`;
+export const MOVE_NO = (r: MoveReview) => `${Math.ceil(r.ply / 2)}.${r.side === "b" ? ".." : ""}`;
 
 /** The engine's live lines for the shown position, restarted whenever it changes. */
 function useLiveLines(fen: string, over: boolean) {
@@ -266,7 +266,7 @@ export function GameReview({ moves, white, black, orientation, onClose }: { move
 }
 
 /** Who is better in the shown position, as a bar beside the board with the number on top. */
-function EvalBar({ score, bottom }: { score: number | undefined; bottom: Side }) {
+export function EvalBar({ score, bottom }: { score: number | undefined; bottom: Side }) {
   const share = score === undefined ? 50 : whiteShare(score);
   return (
     <div className={`chess-evalbar ${bottom === "w" ? "white-bottom" : "white-top"}`} role="img" aria-label={score === undefined ? "Evaluating" : `Evaluation ${evalText(score)}`}>
@@ -277,18 +277,33 @@ function EvalBar({ score, bottom }: { score: number | undefined; bottom: Side })
 }
 
 /** The engine's best lines for the shown position, up to 20 moves each. Click a move to play the line to there. */
-function EngineLines({ fen, lines, over, onPlay }: { fen: string; lines: Lines; over: boolean; onPlay(uci: string[]): void }) {
+export function EngineLines({
+  fen,
+  lines,
+  over,
+  onPlay,
+  line = lineSan,
+  maxDepth = LIVE_DEPTH,
+}: {
+  fen: string;
+  lines: Lines;
+  over: boolean;
+  onPlay(uci: string[]): void;
+  /** Writes a line out: SAN for chess, WXF for Chinese chess. */
+  line?: (fen: string, uci: string[], maxMoves: number) => LineMove[];
+  maxDepth?: number;
+}) {
   const turn = fen.split(" ")[1] as Side;
   if (over) return null;
   return (
     <div className="chess-review-engine">
       <p className="muted">
-        Engine{lines[0] ? ` · depth ${Math.min(...lines.map((l) => l.depth))}/${LIVE_DEPTH}` : " · thinking…"}
+        Engine{lines[0] ? ` · depth ${Math.min(...lines.map((l) => l.depth))}/${maxDepth}` : " · thinking…"}
       </p>
       {lines.map((l) => (
         <p key={l.rank} className="chess-review-line">
           <b className="score">{evalText(forWhite(l.score, turn))}</b>{" "}
-          {lineSan(fen, l.pv, 20).map((m, i) => (
+          {line(fen, l.pv, 20).map((m, i) => (
             <span key={i}>
               {m.no && <span className="no">{m.no}</span>}
               <button type="button" className="mv" onClick={() => onPlay(l.pv.slice(0, i + 1))}>
@@ -302,7 +317,7 @@ function EngineLines({ fen, lines, over, onPlay }: { fen: string; lines: Lines; 
   );
 }
 
-function MoveCard({ review }: { review: MoveReview | null }) {
+export function MoveCard({ review, unit = "pawns" }: { review: MoveReview | null; unit?: string }) {
   if (!review) return <p className="chess-review-card muted">The starting position. Step forward to see each move.</p>;
   return (
     <div className="chess-review-card">
@@ -321,7 +336,7 @@ function MoveCard({ review }: { review: MoveReview | null }) {
       {review.better && (
         <p>
           Best was <b>{review.better.san}</b>
-          {review.loss > 0 && review.loss < 1000 && <span className="muted"> (this move gave up {(review.loss / 100).toFixed(1)} pawns)</span>}.
+          {review.loss > 0 && review.loss < 1000 && <span className="muted"> (this move gave up {(review.loss / 100).toFixed(1)} {unit})</span>}.
         </p>
       )}
       {review.opening && <p className="muted">{review.opening}</p>}
@@ -338,9 +353,9 @@ function MoveCard({ review }: { review: MoveReview | null }) {
 
 const SHOWN: Grade[] = ["brilliant", "great", "best", "good", "inaccuracy", "mistake", "blunder"];
 /** Grades marked in the move list; best and good moves are the norm and would only add noise. */
-const LISTED: Grade[] = ["brilliant", "great", "inaccuracy", "mistake", "blunder"];
+export const LISTED: Grade[] = ["brilliant", "great", "inaccuracy", "mistake", "blunder"];
 
-function Summary({ reviews, white, black }: { reviews: MoveReview[]; white: string; black: string }) {
+export function Summary({ reviews, white, black, dot = "" }: { reviews: MoveReview[]; white: string; black: string; dot?: string }) {
   return (
     <table className="chess-review-summary">
       <thead>
@@ -359,7 +374,7 @@ function Summary({ reviews, white, black }: { reviews: MoveReview[]; white: stri
           return (
             <tr key={side}>
               <th>
-                <span className={`chess-dot ${side}`} aria-hidden /> {side === "w" ? white : black}
+                <span className={`chess-dot ${side}${dot}`} aria-hidden /> {side === "w" ? white : black}
               </th>
               {SHOWN.map((g) => (
                 <td key={g}>{c[g]}</td>
@@ -373,7 +388,7 @@ function Summary({ reviews, white, black }: { reviews: MoveReview[]; white: stri
 }
 
 /** Who was ahead over the game: White above the line, Black below. Click to jump to a move. */
-function EvalGraph({ evals, total, ply, reviews, onPick }: { evals: (PositionEval | undefined)[]; total: number; ply: number; reviews: MoveReview[]; onPick(ply: number): void }) {
+export function EvalGraph({ evals, total, ply, reviews, onPick }: { evals: (PositionEval | undefined)[]; total: number; ply: number; reviews: MoveReview[]; onPick(ply: number): void }) {
   const W = 100;
   const H = 24;
   const x = (i: number) => (total > 1 ? (i / (total - 1)) * W : 0);

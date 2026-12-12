@@ -155,7 +155,7 @@ export function XqComputerGame({ initial, onExit, onReview }: { initial: SavedXq
           )}
           {result && game.moves.length > 0 && (
             <button type="button" className="primary" onClick={() => onReview(game.moves)}>
-              Replay game
+              Review game
             </button>
           )}
           <CopyPgnButton

@@ -17,6 +17,10 @@ type Props = {
   onMove(uci: string): void;
   arrows?: XqArrow[];
   highlight?: string[];
+  /** Either side may move (an analysis board), not just the side at the bottom. */
+  anySide?: boolean;
+  /** Something drawn on one point, e.g. a move's grade. */
+  badge?: { square: string; node: React.ReactNode } | null;
 };
 
 /** A piece as a disc with its Chinese character. */
@@ -62,7 +66,7 @@ function Lines() {
  * The xiangqi board: pieces sit on the points. Tap a piece then a point, or drag it; legal points are marked.
  * Right-drag draws an arrow, right-click rings a point, a left click clears them.
  */
-export function XiangqiBoard({ fen, orientation, movable, lastMove, onMove, arrows = [], highlight = [] }: Props) {
+export function XiangqiBoard({ fen, orientation, movable, lastMove, onMove, arrows = [], highlight = [], anySide = false, badge = null }: Props) {
   const position = useMemo(() => parseFen(fen), [fen]);
   const moves = useMemo(() => legalMoves(position), [position]);
   const [picked, setPicked] = useState<string | null>(null);
@@ -70,7 +74,7 @@ export function XiangqiBoard({ fen, orientation, movable, lastMove, onMove, arro
   const marks = stored.fen === fen ? stored : { fen, arrows: [], squares: [] };
   const [markFrom, setMarkFrom] = useState<string | null>(null);
   const turn = position.turn;
-  const canMove = movable && turn === orientation;
+  const canMove = movable && (anySide || turn === orientation);
   const targets = useMemo(() => new Set(picked && canMove ? moves.filter((m) => squareName(m.from) === picked).map((m) => squareName(m.to)) : []), [picked, canMove, moves]);
   const checked = inCheck(position) ? squareName(position.board.findIndex((x) => x?.type === "k" && x.color === turn)) : null;
 
@@ -138,6 +142,7 @@ export function XiangqiBoard({ fen, orientation, movable, lastMove, onMove, arro
                     <XqPiece type={piece.type} color={piece.color} />
                   </span>
                 )}
+                {badge?.square === sq && <span className="csq-badge xq-badge">{badge.node}</span>}
               </button>
             );
           }),
