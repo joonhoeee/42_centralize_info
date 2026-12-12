@@ -9,6 +9,9 @@ import type { Side } from "@/lib/chess/settings";
 import { pieceGlyph } from "./Board";
 import { ComputerGame, loadComputerGame, newGameId, type SavedComputerGame } from "./ComputerGame";
 import { GameHistory } from "./GameHistory";
+import { Learn } from "./Learn";
+import { Puzzles } from "./Puzzles";
+import { Train } from "./Train";
 import { GameReview, GradeIcon } from "./GameReview";
 import { Lobbies } from "./Lobbies";
 import { LiveGame } from "./LiveGame";
@@ -22,6 +25,9 @@ type Screen =
   | { kind: "live"; id: string }
   | { kind: "paste"; text: string }
   | { kind: "history" }
+  | { kind: "puzzles" }
+  | { kind: "learn" }
+  | { kind: "train" }
   /** A review, and the screen "Back" returns to. */
   | { kind: "review"; moves: string[]; white: string; black: string; orientation: Side; back: Screen };
 
@@ -80,6 +86,32 @@ export function ChessHome({ login }: { login: string }) {
               <span className="muted">Paste a game in PGN from anywhere and see where it was won and lost.</span>
             </button>
           </div>
+          <h2 className="chess-subhead">Get better</h2>
+          <div className="chess-options chess-modes">
+            <button type="button" className="chess-mode" onClick={() => setScreen({ kind: "puzzles" })}>
+              <span className="chess-mode-art" aria-hidden="true">
+                <span className="piece w">{pieceGlyph("q")}</span>
+                <span className="chess-mode-mark">?</span>
+              </span>
+              <b>Puzzles</b>
+              <span className="muted">Find the winning move. Rated puzzles, themes to practise, and a three-minute sprint.</span>
+            </button>
+            <button type="button" className="chess-mode" onClick={() => setScreen({ kind: "learn" })}>
+              <span className="chess-mode-art" aria-hidden="true">
+                <span className="piece w">{pieceGlyph("p")}</span>
+              </span>
+              <b>Learn</b>
+              <span className="muted">Short lessons from how the pieces move to forks, pins and opening ideas.</span>
+            </button>
+            <button type="button" className="chess-mode" onClick={() => setScreen({ kind: "train" })}>
+              <span className="chess-mode-art" aria-hidden="true">
+                <span className="piece b">{pieceGlyph("r")}</span>
+                <span className="piece w">{pieceGlyph("k")}</span>
+              </span>
+              <b>Train</b>
+              <span className="muted">Endgames against Stockfish, opening lines from memory, and a coordinates drill.</span>
+            </button>
+          </div>
           <button type="button" className="chess-history-link" onClick={() => setScreen({ kind: "history" })}>
             Your game history ›
           </button>
@@ -107,6 +139,9 @@ export function ChessHome({ login }: { login: string }) {
       {screen.kind === "computer" && <ComputerGame key={JSON.stringify(screen.game)} initial={screen.game} onExit={home} />}
       {screen.kind === "players" && <Lobbies login={login} onGame={(id) => setScreen({ kind: "live", id })} onBack={home} />}
       {screen.kind === "live" && <LiveGame id={screen.id} login={login} onExit={home} />}
+      {screen.kind === "puzzles" && <Puzzles onBack={home} />}
+      {screen.kind === "learn" && <Learn onBack={home} />}
+      {screen.kind === "train" && <Train onBack={home} />}
       {screen.kind === "history" && (
         <GameHistory
           onBack={home}
