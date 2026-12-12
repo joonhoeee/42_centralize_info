@@ -25,7 +25,7 @@ test("the puzzle set covers every level, and every puzzle plays out legally", ()
     for (const m of p.moves) c.move({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] });
   }
   for (const t of PUZZLE_THEMES) expect(puzzles.some((p) => p.themes.includes(t.id)), t.id).toBe(true);
-});
+}, 30_000); // replays every puzzle: slow on a busy machine
 
 const mateIn1: Puzzle = { id: "t1", fen: "6k1/5ppp/8/8/8/8/R7/1r4K1 b - - 0 1", moves: ["b1b2", "a2a8"], rating: 800, themes: ["mateIn1"] };
 

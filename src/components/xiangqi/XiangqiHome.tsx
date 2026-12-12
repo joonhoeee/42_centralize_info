@@ -12,7 +12,10 @@ import { newGameId } from "@/components/chess/ComputerGame";
 import { LEVELS, type Level } from "@/lib/chess/levels";
 import type { Side } from "@/lib/chess/settings";
 import { parseRecord } from "@/lib/xiangqi/record";
-import { XIANGQI_KIT } from "./kit";
+import { Puzzles } from "@/components/chess/Puzzles";
+import { XIANGQI_KIT, XIANGQI_PUZZLES } from "./kit";
+import { XqLearn } from "./XqLearn";
+import { XqTrain } from "./XqTrain";
 import { XqPiece } from "./XiangqiBoard";
 import { XqComputerGame, loadXqGame, type SavedXqGame } from "./XqComputerGame";
 import { XqReview } from "./XqReview";
@@ -26,6 +29,9 @@ type Screen =
   | { kind: "live"; id: string }
   | { kind: "paste"; text: string }
   | { kind: "history" }
+  | { kind: "puzzles" }
+  | { kind: "learn" }
+  | { kind: "train" }
   | { kind: "review"; moves: string[]; red: string; black: string; orientation: Side; back: Screen };
 
 const RELOADED = "xiangqi:reloaded";
@@ -114,6 +120,32 @@ export function XiangqiHome({ login }: { login: string }) {
                 <span className="muted">Paste a game in WXF or ICCS notation and see where it was won and lost.</span>
               </button>
             </div>
+            <h2 className="chess-subhead">Get better</h2>
+            <div className="chess-options chess-modes">
+              <button type="button" className="chess-mode" onClick={() => setScreen({ kind: "puzzles" })}>
+                <span className="chess-mode-art" aria-hidden="true">
+                  <XqPiece type="r" color="w" />
+                  <span className="chess-mode-mark">?</span>
+                </span>
+                <b>Puzzles</b>
+                <span className="muted">Find the winning move. Rated puzzles, mates in 1 to 3, and a three-minute sprint.</span>
+              </button>
+              <button type="button" className="chess-mode" onClick={() => setScreen({ kind: "learn" })}>
+                <span className="chess-mode-art" aria-hidden="true">
+                  <XqPiece type="p" color="w" />
+                </span>
+                <b>Learn</b>
+                <span className="muted">How the pieces move, the special rules, famous mates and opening ideas.</span>
+              </button>
+              <button type="button" className="chess-mode" onClick={() => setScreen({ kind: "train" })}>
+                <span className="chess-mode-art" aria-hidden="true">
+                  <XqPiece type="c" color="b" />
+                  <XqPiece type="k" color="w" />
+                </span>
+                <b>Train</b>
+                <span className="muted">Opening lines with the reason for every move, and endgames against the engine.</span>
+              </button>
+            </div>
             <button type="button" className="chess-history-link" onClick={() => setScreen({ kind: "history" })}>
               Your game history ›
             </button>
@@ -159,6 +191,9 @@ export function XiangqiHome({ login }: { login: string }) {
             onReview={(moves, you) => setScreen({ kind: "review", moves, red: "Red", black: "Black", orientation: you, back: { kind: "live", id: screen.id } })}
           />
         )}
+        {screen.kind === "puzzles" && <Puzzles kit={XIANGQI_PUZZLES} onBack={home} />}
+        {screen.kind === "learn" && <XqLearn onBack={home} />}
+        {screen.kind === "train" && <XqTrain onBack={home} />}
         {screen.kind === "history" && (
           <GameHistory onBack={home} onReview={(g) => setScreen({ kind: "review", moves: g.moves, red: g.white, black: g.black, orientation: g.you, back: { kind: "history" } })} />
         )}

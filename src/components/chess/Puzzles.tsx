@@ -1,9 +1,44 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import type { PuzzleAnswer, PuzzleStats } from "@/app/api/chess/puzzles/route";
-import { PUZZLE_START_RATING, PUZZLE_THEMES, checkMove, loadPuzzles, pickPuzzle, puzzleFen, solverSide, sprintRating, type Puzzle } from "@/lib/chess/puzzles";
+import { PUZZLE_START_RATING, PUZZLE_THEMES, checkMove, loadPuzzles, pickPuzzle, puzzleFen, solverSide, sprintRating, type MoveCheck, type Puzzle } from "@/lib/chess/puzzles";
+import type { Side } from "@/lib/chess/settings";
 import { Board } from "./Board";
+import type { KitBoardProps } from "./kit";
+
+/** What the puzzle screens need to know about the game: chess by default, Chinese chess passes its own. */
+export type PuzzleKit = {
+  api: string;
+  themes: { id: string; label: string }[];
+  load(): Promise<Puzzle[]>;
+  check(p: Puzzle, ply: number, uci: string): MoveCheck;
+  fenAt(p: Puzzle, ply: number): string;
+  solver(p: Puzzle): Side;
+  /** The square a move starts from, for the hint. */
+  from(uci: string): string;
+  lastMove(uci: string): [string, string];
+  Board: ComponentType<KitBoardProps & { highlight?: string[] }>;
+  sides: Record<Side, string>;
+  /** A note under the menu, e.g. where the puzzles come from. */
+  note?: string;
+};
+
+export const CHESS_PUZZLES: PuzzleKit = {
+  api: "/api/chess/puzzles",
+  themes: PUZZLE_THEMES,
+  load: loadPuzzles,
+  check: checkMove,
+  fenAt: puzzleFen,
+  solver: solverSide,
+  from: (uci) => uci.slice(0, 2),
+  lastMove: (uci) => [uci.slice(0, 2), uci.slice(2, 4)],
+  Board,
+  sides: { w: "White", b: "Black" },
+};
+
+const PuzzleContext = createContext<PuzzleKit>(CHESS_PUZZLES);
+const usePuzzleKit = () => useContext(PuzzleContext);
 
 const REPLY_MS = 450;
 const SPRINT_MS = 180_000;
@@ -17,13 +52,15 @@ type Outcome = { solved: boolean };
  * `strict`: a wrong move ends the puzzle at once (sprint).
  */
 export function PuzzleBoard({ puzzle, strict = false, onDone }: { puzzle: Puzzle; strict?: boolean; onDone(o: Outcome): void }) {
+  const kit = usePuzzleKit();
+  const { Board } = kit;
   const [ply, setPly] = useState(0);
   const [failed, setFailed] = useState(false);
   const [done, setDone] = useState(false);
   const [message, setMessage] = useState<{ text: string; kind: "good" | "bad" | "info" } | null>(null);
   const [hint, setHint] = useState<string[]>([]);
   const timers = useRef<number[]>([]);
-  const side = solverSide(puzzle);
+  const side = kit.solver(puzzle);
   const later = (fn: () => void, ms: number) => timers.current.push(window.setTimeout(fn, ms));
 
   useEffect(() => {
@@ -39,7 +76,7 @@ export function PuzzleBoard({ puzzle, strict = false, onDone }: { puzzle: Puzzle
 
   const onMove = (uci: string) => {
     if (done || ply % 2 === 0) return;
-    const result = checkMove(puzzle, ply, uci);
+    const result = kit.check(puzzle, ply, uci);
     setHint([]);
     if (result === "wrong") {
       setFailed(true);
@@ -59,7 +96,7 @@ export function PuzzleBoard({ puzzle, strict = false, onDone }: { puzzle: Puzzle
 
   const showHint = () => {
     setFailed(true);
-    setHint([puzzle.moves[ply].slice(0, 2)]);
+    setHint([kit.from(puzzle.moves[ply])]);
     setMessage({ text: "Move the highlighted piece.", kind: "info" });
   };
   const showSolution = () => {
@@ -70,7 +107,7 @@ export function PuzzleBoard({ puzzle, strict = false, onDone }: { puzzle: Puzzle
     later(() => onDone({ solved: false }), (puzzle.moves.length - ply) * 600);
   };
 
-  const fen = puzzleFen(puzzle, ply);
+  const fen = kit.fenAt(puzzle, ply);
   const last = ply > 0 ? puzzle.moves[ply - 1] : null;
   const yourTurn = !done && ply % 2 === 1;
 
@@ -80,12 +117,12 @@ export function PuzzleBoard({ puzzle, strict = false, onDone }: { puzzle: Puzzle
         fen={fen}
         orientation={side}
         movable={yourTurn}
-        lastMove={last ? [last.slice(0, 2), last.slice(2, 4)] : null}
+        lastMove={last ? kit.lastMove(last) : null}
         onMove={onMove}
         highlight={hint}
       />
       <p className={`chess-puzzle-msg ${message?.kind ?? ""}`} role="status">
-        {message?.text ?? (ply === 0 ? "Watch your opponent's move…" : `${side === "w" ? "White" : "Black"} to play. Find the best move.`)}
+        {message?.text ?? (ply === 0 ? "Watch your opponent's move…" : `${kit.sides[side]} to play. Find the best move.`)}
       </p>
       {!strict && !done && ply > 0 && (
         <p className="chess-actions">
@@ -102,17 +139,17 @@ export function PuzzleBoard({ puzzle, strict = false, onDone }: { puzzle: Puzzle
 }
 
 /** Your puzzle stats from the server, and a way to send results. */
-function usePuzzleStats() {
+function usePuzzleStats(api: string) {
   const [stats, setStats] = useState<PuzzleStats | null>(null);
   useEffect(() => {
-    fetch("/api/chess/puzzles", { cache: "no-store" })
+    fetch(api, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((s) => setStats(s ?? { rating: PUZZLE_START_RATING, attempts: 0, solved: 0, bestSprint: 0, seen: [] }))
       .catch(() => setStats({ rating: PUZZLE_START_RATING, attempts: 0, solved: 0, bestSprint: 0, seen: [] }));
-  }, []);
+  }, [api]);
   const send = useCallback(async (body: object): Promise<PuzzleAnswer | null> => {
     try {
-      const res = await fetch("/api/chess/puzzles", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      const res = await fetch(api, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
       if (!res.ok) return null;
       const answer = (await res.json()) as PuzzleAnswer;
       setStats(answer);
@@ -120,21 +157,30 @@ function usePuzzleStats() {
     } catch {
       return null;
     }
-  }, []);
+  }, [api]);
   return { stats, send };
 }
 
 type Mode = { kind: "menu" } | { kind: "rated" } | { kind: "theme"; theme: string } | { kind: "sprint" };
 
 /** Puzzles: rated (your puzzle rating moves), practice by theme, or a three-minute sprint. */
-export function Puzzles({ onBack }: { onBack(): void }) {
+export function Puzzles({ onBack, kit = CHESS_PUZZLES }: { onBack(): void; kit?: PuzzleKit }) {
+  return (
+    <PuzzleContext.Provider value={kit}>
+      <PuzzlesMenu onBack={onBack} />
+    </PuzzleContext.Provider>
+  );
+}
+
+function PuzzlesMenu({ onBack }: { onBack(): void }) {
+  const kit = usePuzzleKit();
   const [puzzles, setPuzzles] = useState<Puzzle[] | null>(null);
   const [mode, setMode] = useState<Mode>({ kind: "menu" });
-  const { stats, send } = usePuzzleStats();
+  const { stats, send } = usePuzzleStats(kit.api);
 
   useEffect(() => {
-    loadPuzzles().then(setPuzzles);
-  }, []);
+    kit.load().then(setPuzzles);
+  }, [kit]);
 
   if (!puzzles || !stats) return <p className="muted">Loading puzzles…</p>;
 
@@ -157,12 +203,13 @@ export function Puzzles({ onBack }: { onBack(): void }) {
         </div>
         <h2 className="chess-subhead">Practise a theme</h2>
         <div className="chess-options chess-themes">
-          {PUZZLE_THEMES.map((t) => (
+          {kit.themes.map((t) => (
             <button key={t.id} type="button" onClick={() => setMode({ kind: "theme", theme: t.id })}>
               {t.label}
             </button>
           ))}
         </div>
+        {kit.note && <p className="muted">{kit.note}</p>}
         <button type="button" className="link" onClick={onBack}>
           ‹ Back
         </button>
@@ -200,6 +247,7 @@ function PuzzleRun({
   onResult?(p: Puzzle, solved: boolean): Promise<PuzzleAnswer | null>;
   onBack(): void;
 }) {
+  const kit = usePuzzleKit();
   const used = useRef(new Set(seen));
   const next = useCallback(() => {
     const p = pickPuzzle(puzzles, rating, used.current, Math.random, theme);
@@ -209,7 +257,7 @@ function PuzzleRun({
   const [puzzle, setPuzzle] = useState<Puzzle | null>(() => next());
   const [result, setResult] = useState<{ solved: boolean; change: number | null } | null>(null);
   const [streak, setStreak] = useState(0);
-  const label = theme ? PUZZLE_THEMES.find((t) => t.id === theme)?.label : "Rated puzzles";
+  const label = theme ? kit.themes.find((t) => t.id === theme)?.label : "Rated puzzles";
 
   if (!puzzle) return <p className="muted">No puzzles for that theme.</p>;
 
@@ -258,7 +306,7 @@ function PuzzleRun({
         )}
         {result && (
           <p className="muted">
-            Themes: {puzzle.themes.map((t) => PUZZLE_THEMES.find((x) => x.id === t)?.label ?? t.replace(/([A-Z])/g, " $1").toLowerCase()).join(", ")}
+            Themes: {puzzle.themes.map((t) => kit.themes.find((x) => x.id === t)?.label ?? t.replace(/([A-Z])/g, " $1").toLowerCase()).join(", ")}
           </p>
         )}
         <p className="chess-actions">

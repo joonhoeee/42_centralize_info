@@ -11,19 +11,20 @@ export type Progress = {
 
 const EMPTY: Progress = { lessons: {}, drills: {}, openings: {}, coords: { w: 0, b: 0 } };
 
-export function loadProgress(): Progress {
+/** `key`: "chess:progress", or "xiangqi:progress" for Chinese chess. */
+export function loadProgress(key = KEY): Progress {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? "null");
+    const raw = JSON.parse(localStorage.getItem(key) ?? "null");
     return raw && typeof raw === "object" ? { ...EMPTY, ...raw, coords: { ...EMPTY.coords, ...raw.coords } } : EMPTY;
   } catch {
     return EMPTY;
   }
 }
 
-export function saveProgress(change: (p: Progress) => Progress): Progress {
-  const next = change(loadProgress());
+export function saveProgress(change: (p: Progress) => Progress, key = KEY): Progress {
+  const next = change(loadProgress(key));
   try {
-    localStorage.setItem(KEY, JSON.stringify(next));
+    localStorage.setItem(key, JSON.stringify(next));
   } catch {
     // private window or storage blocked: progress just isn't kept
   }
