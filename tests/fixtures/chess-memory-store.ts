@@ -1,12 +1,14 @@
 // An in-memory ChessStore with the same rules as the Neon one: versions must match, copies never shared.
 import type { GameRecord } from "@/lib/chess/game";
 import type { ComputerGameRecord } from "@/lib/chess/history";
+import type { PuzzlePlayer } from "@/lib/chess/puzzles";
 import { START_RATING, type RatingRow } from "@/lib/chess/rating";
 import type { ChessStore } from "@/lib/chess/store";
 
-export function memoryChessStore(): ChessStore & { games: Map<string, GameRecord>; rows: Map<string, RatingRow>; computer: Map<string, ComputerGameRecord> } {
+export function memoryChessStore(): ChessStore & { games: Map<string, GameRecord>; rows: Map<string, RatingRow>; computer: Map<string, ComputerGameRecord>; puzzlers: Map<string, PuzzlePlayer> } {
   const games = new Map<string, GameRecord>();
   const computer = new Map<string, ComputerGameRecord>();
+  const puzzlers = new Map<string, PuzzlePlayer>();
   const rows = new Map<string, RatingRow>();
   const copy = <T>(x: T): T => structuredClone(x);
   const live = (g: GameRecord) => g.status === "waiting" || g.status === "playing";
@@ -20,6 +22,14 @@ export function memoryChessStore(): ChessStore & { games: Map<string, GameRecord
     games,
     rows,
     computer,
+    puzzlers,
+    async puzzlePlayer(login) {
+      const p = puzzlers.get(login);
+      return p ? copy(p) : null;
+    },
+    async savePuzzlePlayer(p) {
+      puzzlers.set(p.login, copy(p));
+    },
     async finished(login, limit) {
       return [...games.values()]
         .filter((x) => x.status === "over" && [x.creator, x.white, x.black].includes(login))

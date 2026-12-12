@@ -9,13 +9,13 @@ vi.mock("next/link", () => ({
 }));
 
 test("the boards: the three pasted games, then the dashboard's own", () => {
-  expect(BOARDS.map((b) => b.id)).toEqual(["wordle", "krillion", "contexto", "connections", "poopdle", "stack", "run", "rush", "chess"]);
+  expect(BOARDS.map((b) => b.id)).toEqual(["wordle", "krillion", "contexto", "connections", "poopdle", "stack", "run", "rush", "chess", "xiangqi"]);
 });
 
 test("every game has a card of its own on the page, all at once, with no tabs", () => {
   const out = renderToStaticMarkup(createElement(LeaderboardView));
   const cards = [...out.matchAll(/<section class="card board-card" id="(\w+)"><h2[^>]*>(?:<a [^>]*>)?([^<]+)/g)].map((m) => `${m[1]}:${m[2]}`);
-  expect(cards).toEqual(["wordle:Wordle", "krillion:Krillion", "contexto:Contexto", "connections:Connections", "poopdle:Poopdle", "stack:42 Stack", "run:Black Hole Run", "rush:Moulinette Rush", "chess:Chess"]);
+  expect(cards).toEqual(["wordle:Wordle", "krillion:Krillion", "contexto:Contexto", "connections:Connections", "poopdle:Poopdle", "stack:42 Stack", "run:Black Hole Run", "rush:Moulinette Rush", "chess:Chess", "xiangqi:Chinese Chess"]);
   expect(out).not.toContain('role="tab"');
   expect(out).toContain('<a href="/stack">Play 42 Stack →</a>');
   expect(out).toContain('<a href="/run">Play Black Hole Run →</a>');

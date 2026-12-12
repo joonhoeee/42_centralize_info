@@ -5,9 +5,9 @@ import type { GameAction } from "@/app/api/chess/games/[id]/route";
 import type { EndReason } from "@/lib/chess/game";
 import { TIME_CONTROLS, type Side } from "@/lib/chess/settings";
 import type { GameView, PlayerView } from "@/lib/chess/view";
-import { toPgn, pgnResult } from "@/lib/chess/pgn";
-import { Board, Captured, CopyPgnButton, MoveList, positionAfter } from "./Board";
+import { CopyPgnButton } from "./Board";
 import { GameReview } from "./GameReview";
+import { useKit, type GameKit } from "./kit";
 
 /** "1:05", or "0:09.4" under ten seconds. */
 export function clockText(ms: number): string {
@@ -28,15 +28,17 @@ const REASONS: Record<EndReason, string> = {
   "timeout-vs-material": "Time ran out, but the other side can't checkmate",
   agreement: "Draw agreed",
   abandoned: "The other player left",
+  "perpetual-check": "by perpetual check (the checking side loses)",
+  "no-capture": "60 moves each without a capture",
 };
 
-function resultLine(v: GameView): string {
+function resultLine(v: GameView, kit: GameKit): string {
   if (v.status === "aborted") return "Game aborted: a first move wasn't made in time. No rating change.";
   if (v.status === "cancelled") return "This lobby was closed.";
   if (!v.result) return "";
   const { winner, reason } = v.result;
   if (!winner) return `Draw. ${REASONS[reason]}.`;
-  const who = winner === v.you ? "You win" : v.you ? "You lose" : `${winner === "w" ? "White" : "Black"} wins`;
+  const who = winner === v.you ? "You win" : v.you ? "You lose" : `${kit.sides[winner]} wins`;
   return `${who} ${REASONS[reason]}.`;
 }
 
@@ -52,8 +54,12 @@ export function keepNewest(current: GameView | null, incoming: GameView): GameVi
 const POLL_MS = 1000;
 const HIDDEN_POLL_MS = 5000;
 
-/** A live game against another player. The server keeps the game; this page checks in about once a second. */
-export function LiveGame({ id, login, onExit }: { id: string; login: string; onExit(): void }) {
+/**
+ * A live game against another player. The server keeps the game; this page checks in about once a second.
+ * `onReview` replaces the built-in chess review (Chinese chess has its own).
+ */
+export function LiveGame({ id, login, onExit, onReview }: { id: string; login: string; onExit(): void; onReview?(moves: string[], you: Side): void }) {
+  const kit = useKit();
   const [view, setView] = useState<GameView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -72,7 +78,7 @@ export function LiveGame({ id, login, onExit }: { id: string; login: string; onE
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch(`/api/chess/games/${id}`, { cache: "no-store" });
+      const res = await fetch(`${kit.api}/games/${id}`, { cache: "no-store" });
       if (res.status === 401) return window.location.assign("/signin");
       const body = await res.json();
       if (!res.ok) return setError(body?.error?.message ?? "Can't load this game.");
@@ -81,7 +87,7 @@ export function LiveGame({ id, login, onExit }: { id: string; login: string; onE
     } catch {
       setError("Can't reach the server. Check your connection.");
     }
-  }, [id, accept]);
+  }, [id, accept, kit.api]);
 
   const live = !view || view.status === "playing" || view.status === "waiting";
   useEffect(() => {
@@ -108,7 +114,7 @@ export function LiveGame({ id, login, onExit }: { id: string; login: string; onE
   const send = async (action: GameAction) => {
     setSending(true);
     try {
-      const res = await fetch(`/api/chess/games/${id}`, { method: "POST", body: JSON.stringify(action) });
+      const res = await fetch(`${kit.api}/games/${id}`, { method: "POST", body: JSON.stringify(action) });
       const body = await res.json();
       if (res.ok) {
         accept(body as GameView);
@@ -126,8 +132,8 @@ export function LiveGame({ id, login, onExit }: { id: string; login: string; onE
 
   if (!view) return <section className="card chess-game">{error ? <p className="error">{error}</p> : <p className="muted">Loading the game…</p>}</section>;
 
-  const { fen, lastMove, chess } = positionAfter(view.moves);
-  const turn: Side = chess.turn();
+  const { fen, lastMove, turn, inCheck } = kit.position(view.moves);
+  const { Board, MoveList } = kit;
   const playing = view.status === "playing";
   const you = view.you ?? "w";
   const opp: Side = you === "w" ? "b" : "w";
@@ -142,7 +148,7 @@ export function LiveGame({ id, login, onExit }: { id: string; login: string; onE
   const control = TIME_CONTROLS.find((t) => t.id === view.settings.time)!;
 
   if (reviewing && !playing)
-    return <GameReview moves={reviewing} white={view.white?.login ?? "White"} black={view.black?.login ?? "Black"} orientation={you} onClose={() => setReviewing(null)} />;
+    return <GameReview moves={reviewing} white={view.white?.login ?? kit.sides.w} black={view.black?.login ?? kit.sides.b} orientation={you} onClose={() => setReviewing(null)} />;
 
   return (
     <section className="card chess-game">
@@ -161,14 +167,14 @@ export function LiveGame({ id, login, onExit }: { id: string; login: string; onE
             {view.moves.length < 2 && view.you === turn
               ? "Make your first move within 30 seconds, or the game is called off."
               : view.you === turn
-                ? chess.inCheck()
+                ? inCheck
                   ? "Check! Your move."
                   : "Your move."
                 : "Waiting for your opponent…"}
           </p>
         ) : (
           <p className="chess-result" role="status">
-            {resultLine(view)}
+            {resultLine(view, kit)}
           </p>
         )}
         {error && <p className="error">{error}</p>}
@@ -216,23 +222,24 @@ export function LiveGame({ id, login, onExit }: { id: string; login: string; onE
             </>
           )}
           {view.status === "over" && view.moves.length > 0 && (
-            <button type="button" onClick={() => setReviewing([...view.moves])}>
+            <button type="button" onClick={() => (onReview ? onReview([...view.moves], you) : setReviewing([...view.moves]))}>
               Review game
             </button>
           )}
           <CopyPgnButton
+            label={kit.copyLabel}
             pgn={() =>
-              toPgn(view.moves, {
+              kit.gameText(view.moves, {
                 event: `${control.label} ${view.settings.rated ? "rated" : "casual"} game`,
                 white: view.white?.login ?? "?",
                 black: view.black?.login ?? "?",
-                result: pgnResult(view.result ? view.result.winner : undefined),
+                winner: view.result ? view.result.winner : undefined,
               })
             }
           />
           {!playing && (
             <button type="button" className="primary" onClick={onExit}>
-              Back to chess
+              Back to {kit.title}
             </button>
           )}
         </p>
@@ -243,9 +250,10 @@ export function LiveGame({ id, login, onExit }: { id: string; login: string; onE
 }
 
 function PlayerBar({ fen, player, side, clock, active, change }: { fen: string; player: PlayerView | null; side: Side; clock: number | null; active: boolean; change?: number }) {
+  const { Captured, name } = useKit();
   return (
     <div className={`chess-player${active ? " active" : ""}`}>
-      <span className={`chess-dot ${side}`} aria-hidden />
+      <span className={`chess-dot ${side}${name === "xiangqi" ? " xq" : ""}`} aria-hidden />
       <span className="chess-name">{player?.login ?? "…"}</span>
       {player && (
         <span className="muted">

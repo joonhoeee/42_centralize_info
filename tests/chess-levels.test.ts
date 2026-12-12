@@ -58,3 +58,9 @@ test("a found mate is never thrown away by the margin, and no candidates falls b
   expect(chooseMove(LEVELS.easy, mate, "m", legal, seq(0.9, 0.99))).toBe("m");
   expect(chooseMove(LEVELS.easy, [], "e2e4", legal, seq(0.9))).toBe("e2e4");
 });
+
+test("xiangqi moves, with two-digit ranks, are read too", () => {
+  expect(parseBestMove("bestmove b10c8 ponder h3e3")).toBe("b10c8");
+  expect(parseBestMove("bestmove h3e3")).toBe("h3e3");
+  expect(parseCandidate("info depth 8 seldepth 9 multipv 1 score cp 28 nodes 1 pv c1e3 b10c8 b1d2")!.pv).toEqual(["c1e3", "b10c8", "b1d2"]);
+});

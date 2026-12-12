@@ -1,6 +1,5 @@
 // A player's finished games, live and against the computer, as one list. Pure: the store hands the rows in.
-import { Chess } from "chess.js";
-import type { EndReason, GameRecord } from "./game";
+import { CHESS_RULES, type EndReason, type GameRecord, type GameRules } from "./game";
 import { LEVELS, isLevel, type Level } from "./levels";
 import { TIME_CONTROLS, type Side } from "./settings";
 
@@ -34,21 +33,19 @@ export type HistoryEntry = {
 };
 
 const MAX_MOVES = 1000;
-const UCI = /^[a-h][1-8][a-h][1-8][qrbn]?$/;
 const ID = /^[A-Za-z0-9-]{8,64}$/;
 
 /** How a computer game ended, from its moves; null while it is still going. */
-export function computerResult(moves: string[], side: Side, resigned: boolean): { winner: Side | null; reason: EndReason } | null {
+export function computerResult(
+  moves: string[],
+  side: Side,
+  resigned: boolean,
+  rules: GameRules = CHESS_RULES,
+): { winner: Side | null; reason: EndReason } | null {
   // Replayed first, even for a resignation, so an illegal move throws.
-  const chess = new Chess();
-  for (const m of moves) chess.move({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] });
+  const ended = rules.result(moves);
   if (resigned) return { winner: side === "w" ? "b" : "w", reason: "resign" };
-  if (chess.isCheckmate()) return { winner: chess.turn() === "w" ? "b" : "w", reason: "checkmate" };
-  if (chess.isStalemate()) return { winner: null, reason: "stalemate" };
-  if (chess.isInsufficientMaterial()) return { winner: null, reason: "material" };
-  if (chess.isThreefoldRepetition()) return { winner: null, reason: "repetition" };
-  if (chess.isDrawByFiftyMoves()) return { winner: null, reason: "fifty-moves" };
-  return null;
+  return ended;
 }
 
 /**
@@ -56,17 +53,17 @@ export function computerResult(moves: string[], side: Side, resigned: boolean): 
  * actually over. Null for anything else. The moves can't be proved to be the engine's (it runs in the browser),
  * which is fine: these games are unrated and only the player sees them.
  */
-export function parseComputerGame(body: unknown): Omit<ComputerGameRecord, "login" | "endedAt"> | null {
+export function parseComputerGame(body: unknown, rules: GameRules = CHESS_RULES): Omit<ComputerGameRecord, "login" | "endedAt"> | null {
   if (!body || typeof body !== "object") return null;
   const b = body as Record<string, unknown>;
   if (typeof b.id !== "string" || !ID.test(b.id)) return null;
   if (!isLevel(b.level) || (b.side !== "w" && b.side !== "b")) return null;
   if (!Array.isArray(b.moves) || b.moves.length === 0 || b.moves.length > MAX_MOVES) return null;
-  if (!b.moves.every((m) => typeof m === "string" && UCI.test(m))) return null;
+  if (!b.moves.every((m) => typeof m === "string" && rules.uci.test(m))) return null;
   const moves = b.moves as string[];
   const resigned = b.resigned === true;
   try {
-    if (!computerResult(moves, b.side, resigned)) return null;
+    if (!computerResult(moves, b.side, resigned, rules)) return null;
   } catch {
     return null; // an illegal move
   }
@@ -98,8 +95,8 @@ export function liveEntry(g: GameRecord, login: string): HistoryEntry | null {
 
 export const computerName = (level: Level) => `Computer (${LEVELS[level].label})`;
 
-export function computerEntry(r: ComputerGameRecord): HistoryEntry {
-  const result = computerResult(r.moves, r.side, r.resigned) ?? { winner: null, reason: "abandoned" as const };
+export function computerEntry(r: ComputerGameRecord, rules: GameRules = CHESS_RULES): HistoryEntry {
+  const result = computerResult(r.moves, r.side, r.resigned, rules) ?? { winner: null, reason: "abandoned" as const };
   return {
     id: r.id,
     kind: "computer",
@@ -115,8 +112,8 @@ export function computerEntry(r: ComputerGameRecord): HistoryEntry {
 }
 
 /** Both kinds together, newest first. */
-export function historyOf(login: string, live: GameRecord[], computer: ComputerGameRecord[]): HistoryEntry[] {
-  return [...live.map((g) => liveEntry(g, login)).filter((e): e is HistoryEntry => e !== null), ...computer.map(computerEntry)].sort(
+export function historyOf(login: string, live: GameRecord[], computer: ComputerGameRecord[], rules: GameRules = CHESS_RULES): HistoryEntry[] {
+  return [...live.map((g) => liveEntry(g, login)).filter((e): e is HistoryEntry => e !== null), ...computer.map((r) => computerEntry(r, rules))].sort(
     (a, b) => b.endedAt - a.endedAt,
   );
 }

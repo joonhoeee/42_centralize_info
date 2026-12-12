@@ -1,5 +1,6 @@
-// One chess game between two people, from lobby to result, and every change that can happen to it.
-// Pure: nothing here reads the clock or the database. `now` is passed in, and each change returns a new record.
+// One game between two people, from lobby to result, and every change that can happen to it. The rules of the
+// game itself come in as a `GameRules` (chess by default; xiangqi passes its own), so lobbies, clocks, offers
+// and takebacks are shared. Pure: nothing here reads the clock or the database.
 import { Chess } from "chess.js";
 import { timeControl, type LobbySettings, type Side } from "./settings";
 
@@ -14,7 +15,11 @@ export type EndReason =
   | "material"
   | "timeout-vs-material"
   | "agreement"
-  | "abandoned";
+  | "abandoned"
+  /** Xiangqi: the side giving perpetual check loses. */
+  | "perpetual-check"
+  /** Xiangqi: 60 moves each without a capture. */
+  | "no-capture";
 export type Offer = { kind: "draw" | "takeback"; by: Side };
 
 export type GameRecord = {
@@ -42,6 +47,18 @@ export type GameRecord = {
 };
 
 export type Outcome = { ok: true; game: GameRecord } | { ok: false; status: 400 | 403 | 409; message: string };
+
+/** What the lobby, clock and offer logic needs to know about the game being played. */
+export type GameRules = {
+  /** Plays `uci` after `moves`: refused with a message, or accepted with how the game ended (null: it goes on). */
+  play(moves: string[], uci: string): { ok: false; message: string } | { ok: true; end: { winner: Side | null; reason: EndReason } | null };
+  /** Whether `side` can never win from the position after `moves` (a flag fall against it is then a draw). */
+  cannotWin(moves: string[], side: Side): boolean;
+  /** How the game after `moves` has ended (null: it goes on). Throws on an illegal move. */
+  result(moves: string[]): { winner: Side | null; reason: EndReason } | null;
+  /** The shape of one move. */
+  uci: RegExp;
+};
 
 const FIRST_MOVE_MS = 30_000;
 // Generous on purpose: browsers slow timers in tabs hidden for a while to about one a minute.
@@ -119,6 +136,49 @@ export function cannotMate(fen: string, side: Side): boolean {
   return rest.length === 0 || (rest.length === 1 && (rest[0] === "b" || rest[0] === "n"));
 }
 
+const CHESS_UCI = /^([a-h][1-8])([a-h][1-8])([qrbn])?$/;
+
+/** Chess, with chess.js. */
+export const CHESS_RULES: GameRules = {
+  play(moves, uci) {
+    const m = CHESS_UCI.exec(uci);
+    if (!m) return { ok: false, message: "That move isn't possible." };
+    const chess = new Chess();
+    for (const u of moves) chess.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
+    const piece = chess.get(m[1] as Parameters<Chess["get"]>[0]);
+    const promoting = piece?.type === "p" && (m[2][1] === "8" || m[2][1] === "1");
+    if (promoting !== Boolean(m[3])) return { ok: false, message: promoting ? "Choose a piece to promote to." : "That move isn't possible." };
+    const side = chess.turn();
+    try {
+      chess.move({ from: m[1], to: m[2], promotion: m[3] });
+    } catch {
+      return { ok: false, message: "That move isn't possible." };
+    }
+    if (chess.isCheckmate()) return { ok: true, end: { winner: side, reason: "checkmate" } };
+    if (chess.isStalemate()) return { ok: true, end: { winner: null, reason: "stalemate" } };
+    if (chess.isInsufficientMaterial()) return { ok: true, end: { winner: null, reason: "material" } };
+    if (chess.isThreefoldRepetition()) return { ok: true, end: { winner: null, reason: "repetition" } };
+    if (chess.isDrawByFiftyMoves()) return { ok: true, end: { winner: null, reason: "fifty-moves" } };
+    return { ok: true, end: null };
+  },
+  cannotWin(moves, side) {
+    const chess = new Chess();
+    for (const u of moves) chess.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
+    return cannotMate(chess.fen(), side);
+  },
+  result(moves) {
+    const chess = new Chess();
+    for (const m of moves) chess.move({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] });
+    if (chess.isCheckmate()) return { winner: chess.turn() === "w" ? "b" : "w", reason: "checkmate" };
+    if (chess.isStalemate()) return { winner: null, reason: "stalemate" };
+    if (chess.isInsufficientMaterial()) return { winner: null, reason: "material" };
+    if (chess.isThreefoldRepetition()) return { winner: null, reason: "repetition" };
+    if (chess.isDrawByFiftyMoves()) return { winner: null, reason: "fifty-moves" };
+    return null;
+  },
+  uci: /^[a-h][1-8][a-h][1-8][qrbn]?$/,
+};
+
 /** Ends a game in progress, freezing the clocks where they stand. */
 function finish(g: GameRecord, winner: Side | null, reason: EndReason, at: number): GameRecord {
   return { ...g, clocks: clockAt(g, at), status: "over", offer: null, result: { winner, reason, at } };
@@ -128,7 +188,7 @@ function finish(g: GameRecord, winner: Side | null, reason: EndReason, at: numbe
  * What time alone has done to a game: an expired lobby, a missed first move, a clock that ran out.
  * Returns `g` itself when nothing applies, so callers can tell nothing changed.
  */
-export function settle(g: GameRecord, now: number): GameRecord {
+export function settle(g: GameRecord, now: number, rules: GameRules = CHESS_RULES): GameRecord {
   if (g.status === "waiting") {
     return now - (g.seen[g.creator] ?? g.createdAt) > LOBBY_EXPIRY_MS ? { ...g, status: "cancelled" } : g;
   }
@@ -139,7 +199,7 @@ export function settle(g: GameRecord, now: number): GameRecord {
   const fellAt = g.turnStartedAt + g.clocks[t];
   if (now < fellAt) return g;
   const ended = finish(g, other(t), "timeout", fellAt);
-  if (cannotMate(position(g).fen(), other(t))) return { ...ended, result: { winner: null, reason: "timeout-vs-material", at: fellAt } };
+  if (rules.cannotWin(g.moves, other(t))) return { ...ended, result: { winner: null, reason: "timeout-vs-material", at: fellAt } };
   return ended;
 }
 
@@ -166,25 +226,14 @@ export function join(g: GameRecord, login: string, now: number, rand: () => numb
   });
 }
 
-const UCI = /^([a-h][1-8])([a-h][1-8])([qrbn])?$/;
-
-export function move(g: GameRecord, login: string, uci: string, seenPly: number, now: number): Outcome {
+export function move(g: GameRecord, login: string, uci: string, seenPly: number, now: number, rules: GameRules = CHESS_RULES): Outcome {
   const side = sideOf(g, login);
   if (!side) return refuse(403, "You're not playing in this game.");
   if (g.status !== "playing") return refuse(400, "This game is over.");
   if (seenPly !== g.moves.length) return refuse(409, "The game changed. Try again.");
   if (turnOf(g) !== side) return refuse(400, "It's not your turn.");
-  const m = UCI.exec(uci);
-  if (!m) return refuse(400, "That move isn't possible.");
-  const chess = position(g);
-  const piece = chess.get(m[1] as Parameters<Chess["get"]>[0]);
-  const promoting = piece?.type === "p" && (m[2][1] === "8" || m[2][1] === "1");
-  if (promoting !== Boolean(m[3])) return refuse(400, promoting ? "Choose a piece to promote to." : "That move isn't possible.");
-  try {
-    chess.move({ from: m[1], to: m[2], promotion: m[3] });
-  } catch {
-    return refuse(400, "That move isn't possible.");
-  }
+  const played = rules.play(g.moves, uci);
+  if (!played.ok) return refuse(400, played.message);
   let clocks = g.clocks;
   if (clocks && counts(g) && g.turnStartedAt !== null) {
     clocks = { ...clocks, [side]: clocks[side] - (now - g.turnStartedAt) + timeControl(g.settings.time).incMs };
@@ -198,11 +247,7 @@ export function move(g: GameRecord, login: string, uci: string, seenPly: number,
     offer: null,
     seen: { ...g.seen, [login]: now },
   };
-  if (chess.isCheckmate()) return done(finish(next, side, "checkmate", now));
-  if (chess.isStalemate()) return done(finish(next, null, "stalemate", now));
-  if (chess.isInsufficientMaterial()) return done(finish(next, null, "material", now));
-  if (chess.isThreefoldRepetition()) return done(finish(next, null, "repetition", now));
-  if (chess.isDrawByFiftyMoves()) return done(finish(next, null, "fifty-moves", now));
+  if (played.end) return done(finish(next, played.end.winner, played.end.reason, now));
   return done(next);
 }
 

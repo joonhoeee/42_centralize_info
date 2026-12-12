@@ -53,9 +53,10 @@ function useEvals(moves: string[]) {
 }
 
 /** The opening list, loaded only when a review opens. */
-export function useOpenings() {
+export function useOpenings(enabled = true) {
   const [openings, setOpenings] = useState<Record<string, string>>({});
   useEffect(() => {
+    if (!enabled) return;
     let current = true;
     fetch("/chess/openings.json")
       .then((r) => (r.ok ? r.json() : {}))
@@ -64,7 +65,7 @@ export function useOpenings() {
     return () => {
       current = false;
     };
-  }, []);
+  }, [enabled]);
   return openings;
 }
 

@@ -27,9 +27,12 @@ export const LEVELS: Record<Level, LevelStyle> = {
 
 export const isLevel = (x: unknown): x is Level => typeof x === "string" && Object.hasOwn(LEVELS, x);
 
+/** One move in UCI: chess squares (a–h, 1–8, with a promotion letter) or xiangqi squares (a–i, 1–10). */
+const MOVE = "[a-i](?:10|[1-9])[a-i](?:10|[1-9])[qrbn]?";
+
 /** "bestmove e2e4 ponder e7e5" → "e2e4". Null for any other line, or when the engine has no move. */
 export function parseBestMove(line: string): string | null {
-  const m = /^bestmove ([a-h][1-8][a-h][1-8][qrbn]?)/.exec(line.trim());
+  const m = new RegExp(`^bestmove (${MOVE})(?:\\s|$)`).exec(line.trim());
   return m ? m[1] : null;
 }
 
@@ -43,7 +46,7 @@ const MATE = 100_000;
  * centipawns for the side to move (a mate counts as huge, sooner mates higher). Null for any other line.
  */
 export function parseCandidate(line: string): Candidate | null {
-  const pv = / pv ((?:[a-h][1-8][a-h][1-8][qrbn]?\s*)+)/.exec(line);
+  const pv = new RegExp(` pv ((?:${MOVE}\\s*)+)`).exec(line);
   const score = / score (cp|mate) (-?\d+)/.exec(line);
   if (!line.startsWith("info ") || !pv || !score) return null;
   const rank = Number(/ multipv (\d+)/.exec(line)?.[1] ?? 1);

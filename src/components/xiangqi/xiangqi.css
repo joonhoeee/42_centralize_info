@@ -1,0 +1,40 @@
+/* Xiangqi: a wooden board with ink lines; pieces are ivory discs with red or black characters. */
+.xq-board-wrap { position: relative; width: 100%; padding: 10px; border-radius: 14px; background: var(--screen); box-shadow: inset 0 0 0 1px var(--screen-line), 0 18px 40px -24px rgb(15 26 42 / 0.7); }
+.xq-board { position: relative; display: grid; grid-template-columns: repeat(9, 1fr); grid-template-rows: repeat(10, 1fr); aspect-ratio: 9 / 10; width: 100%; border-radius: 6px; background: #e6c48a; user-select: none; container-type: inline-size; }
+.xq-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.xq-lines line { stroke: #6b4a22; stroke-width: 0.03; }
+.xq-river { font-size: 0.46px; fill: #6b4a22; text-anchor: middle; dominant-baseline: middle; font-family: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif; letter-spacing: 0.1px; }
+.xq-pt { position: relative; border: 0; border-radius: 0; padding: 0; background: transparent; display: grid; place-items: center; touch-action: manipulation; z-index: 1; }
+.xq-pt:hover:not(:disabled) { border-color: transparent; background: transparent; }
+.xq-pt:focus-visible { outline: 3px solid var(--g-amber); outline-offset: -3px; }
+.xq-piece-hit { display: grid; place-items: center; width: 88%; aspect-ratio: 1; cursor: grab; }
+.xq-piece { display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fffaf0, #f1dfb8 70%, #d9bd86); box-shadow: inset 0 0 0 2px currentColor, inset 0 0 0 4px #f6e7c6, inset 0 0 0 5px currentColor, 0 2px 3px rgb(0 0 0 / 0.35); font-size: 6.2cqw; font-weight: 700; line-height: 1; font-family: "Noto Serif SC", "Songti SC", "STSong", "SimSun", "PingFang SC", "Microsoft YaHei", serif; }
+.xq-piece.red { color: #b3261e; }
+.xq-piece.black { color: #1d232b; }
+.xq-pt.picked .xq-piece { box-shadow: inset 0 0 0 2px currentColor, inset 0 0 0 4px #f6e7c6, inset 0 0 0 5px currentColor, 0 0 0 3px var(--g-amber), 0 3px 6px rgb(0 0 0 / 0.4); transform: translateY(-2px); }
+.xq-pt.last::before { content: ""; position: absolute; width: 92%; aspect-ratio: 1; border-radius: 50%; border: 2px dashed rgb(196 120 20 / 0.9); pointer-events: none; }
+.xq-pt.check .xq-piece { box-shadow: inset 0 0 0 2px currentColor, inset 0 0 0 4px #f6e7c6, inset 0 0 0 5px currentColor, 0 0 0 4px #9a74ff, 0 0 18px 4px rgb(154 116 255 / 0.8); }
+.xq-pt.target::after { content: ""; position: absolute; width: 26%; aspect-ratio: 1; border-radius: 50%; background: rgb(47 158 94 / 0.75); pointer-events: none; }
+.xq-pt.target.capture::after { width: 94%; background: transparent; box-shadow: inset 0 0 0 4px rgb(47 158 94 / 0.85); }
+.xq-pt.marked::before { content: ""; position: absolute; width: 96%; aspect-ratio: 1; border-radius: 50%; box-shadow: inset 0 0 0 4px rgb(214 69 69 / 0.9); pointer-events: none; }
+.xq-pt.hint .xq-piece { box-shadow: inset 0 0 0 2px currentColor, inset 0 0 0 4px #f6e7c6, inset 0 0 0 5px currentColor, 0 0 0 4px #4f87d0, 0 0 14px rgb(79 135 208 / 0.7); }
+.xq-arrows { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+.xq-arrows .arrow { opacity: 0.85; }
+.xq-arrows .best line { stroke: #2f9e5e; }
+.xq-arrows .best polygon { fill: #2f9e5e; }
+.xq-arrows .played line { stroke: #e8872f; }
+.xq-arrows .played polygon { fill: #e8872f; }
+.xq-arrows .user line { stroke: #f4b740; }
+.xq-arrows .user polygon { fill: #f4b740; }
+.xq-captured .xq-piece { width: 20px; font-size: 12px; box-shadow: inset 0 0 0 1.5px currentColor; }
+.xq-captured { gap: 0 2px; }
+/* The home tiles' art. */
+.chess-mode-art .xq-piece { width: 64px; font-size: 32px; }
+@media (max-width: 720px) { .xq-board-wrap { padding: 6px; } }
+.chess-dot.xq.w { background: #b3261e; border-color: #b3261e; }
+.chess-dot.xq.b { background: #1d232b; }
+.xq-steps button { min-width: 44px; }
+.xq-replay-moves button.link { padding: 0 4px; border-radius: 4px; }
+.xq-replay-moves button.current { background: var(--g-amber); color: var(--ink); text-decoration: none; }
+/* 9×10 is taller than a chess board: keep the whole board and both player bars on screen. */
+.xq-board-wrap { max-width: max(320px, calc((100vh - 190px) * 0.9)); margin-inline: auto; }

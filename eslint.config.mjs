@@ -18,6 +18,9 @@ const eslintConfig = [
       "out/**",
       "build/**",
       "next-env.d.ts",
+      // Vendored engine builds (Stockfish, Fairy-Stockfish): minified third-party code.
+      "public/stockfish/**",
+      "public/fsf/**",
     ],
   },
 ];

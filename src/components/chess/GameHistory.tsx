@@ -6,9 +6,9 @@ import { openingName } from "@/lib/chess/analysis";
 import type { EndReason } from "@/lib/chess/game";
 import { recordOf, type HistoryEntry } from "@/lib/chess/history";
 import { LEVELS } from "@/lib/chess/levels";
-import { pgnResult, toPgn } from "@/lib/chess/pgn";
 import { CopyPgnButton } from "./Board";
 import { useOpenings } from "./GameReview";
+import { CHESS_KIT, useKit, type GameKit } from "./kit";
 
 const REASON: Record<EndReason, string> = {
   checkmate: "Checkmate",
@@ -21,19 +21,21 @@ const REASON: Record<EndReason, string> = {
   "timeout-vs-material": "Time, but no mating material",
   agreement: "Draw agreed",
   abandoned: "Opponent left",
+  "perpetual-check": "Perpetual check",
+  "no-capture": "60 moves without a capture",
 };
 const OUTCOME = { win: "Win", loss: "Loss", draw: "Draw" } as const;
 
 type Filter = "all" | "live" | "computer";
 
-/** The game as PGN, with its real date and result. */
-export function historyPgn(g: HistoryEntry): string {
+/** The game as PGN (or the kit's own game text), with its real date and result. */
+export function historyPgn(g: HistoryEntry, kit: GameKit = CHESS_KIT): string {
   const winner = g.outcome === "draw" ? null : g.outcome === "win" ? g.you : g.you === "w" ? "b" : "w";
-  return toPgn(g.moves, {
+  return kit.gameText(g.moves, {
     event: g.kind === "computer" ? "vs Computer" : `${g.time} ${g.rated ? "rated" : "casual"} game`,
     white: g.white,
     black: g.black,
-    result: pgnResult(winner),
+    winner,
     date: new Date(g.endedAt),
   });
 }
@@ -43,11 +45,13 @@ export function GameHistory({ onReview, onBack }: { onReview(g: HistoryEntry): v
   const [games, setGames] = useState<HistoryEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
-  const openings = useOpenings();
+  const kit = useKit();
+  const chessOpenings = useOpenings(kit.name === "chess");
+  const openings = kit.name === "chess" ? chessOpenings : null;
 
   useEffect(() => {
     let current = true;
-    fetch("/api/chess/history", { cache: "no-store" })
+    fetch(`${kit.api}/history`, { cache: "no-store" })
       .then(async (res) => {
         if (res.status === 401) return window.location.assign("/signin");
         const body = await res.json();
@@ -59,7 +63,7 @@ export function GameHistory({ onReview, onBack }: { onReview(g: HistoryEntry): v
     return () => {
       current = false;
     };
-  }, []);
+  }, [kit.api]);
 
   const shown = useMemo(() => (games ?? []).filter((g) => filter === "all" || g.kind === filter), [games, filter]);
   const record = recordOf(shown);
@@ -86,13 +90,13 @@ export function GameHistory({ onReview, onBack }: { onReview(g: HistoryEntry): v
         <ul className="chess-history-list">
           {shown.map((g) => {
             const opponent = g.you === "w" ? g.black : g.white;
-            const opening = openingName(g.moves, openings);
+            const opening = openings ? openingName(g.moves, openings) : null;
             return (
               <li key={g.kind + g.id}>
                 <span className={`chess-history-outcome ${g.outcome}`}>{OUTCOME[g.outcome]}</span>
                 <div className="chess-history-main">
                   <p>
-                    <span className={`chess-dot ${g.you}`} aria-label={g.you === "w" ? "You played White" : "You played Black"} />{" "}
+                    <span className={`chess-dot ${g.you}${kit.name === "xiangqi" ? " xq" : ""}`} aria-label={`You played ${kit.sides[g.you]}`} />{" "}
                     <b>vs {g.kind === "computer" ? `Computer · ${LEVELS[g.level!].label}` : opponent}</b>
                     {g.kind === "live" && (
                       <span className="muted">
@@ -111,7 +115,7 @@ export function GameHistory({ onReview, onBack }: { onReview(g: HistoryEntry): v
                   <button type="button" className="primary" onClick={() => onReview(g)}>
                     Review
                   </button>
-                  <CopyPgnButton pgn={() => historyPgn(g)} />
+                  <CopyPgnButton label={kit.copyLabel} pgn={() => historyPgn(g, kit)} />
                 </p>
               </li>
             );

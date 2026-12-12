@@ -26,7 +26,7 @@ function GameTitle({ game, label }: { game: BoardGame; label: string }) {
 
 /** One game's board for one puzzle (or one week of 42 Stack): rank, who (their profile picture), score. */
 export function BoardTable({ board }: { board: Board }) {
-  if (board.game === "chess" && !board.entries.length) return <p className="muted">Nobody has played a rated game yet.</p>;
+  if ((board.game === "chess" || board.game === "xiangqi") && !board.entries.length) return <p className="muted">Nobody has played a rated game yet.</p>;
   if (board.puzzle === null) return <p className="muted">Nobody has posted a score for this game yet.</p>;
   if (!board.entries.length) {
     const current = board.puzzle === board.today;

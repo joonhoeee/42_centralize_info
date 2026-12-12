@@ -1,12 +1,12 @@
 "use client";
 
 import "./chess.css";
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { LobbyList } from "@/app/api/chess/lobbies/route";
 import { DEFAULT_SETTINGS, TIME_CONTROLS, type LobbySettings } from "@/lib/chess/settings";
 import type { GameView } from "@/lib/chess/view";
 import { LiveGame } from "./LiveGame";
+import { useKit } from "./kit";
 
 const LIST_POLL_MS = 2000;
 
@@ -42,17 +42,18 @@ export function CreateForm({ onCreated }: { onCreated(v: GameView): void }) {
   const [s, setS] = useState<LobbySettings>(DEFAULT_SETTINGS);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const kit = useKit();
   const set = <K extends keyof LobbySettings>(k: K) => (v: LobbySettings[K]) => setS((x) => ({ ...x, [k]: v }));
   const create = async () => {
     setBusy(true);
-    const r = await post<GameView>("/api/chess/lobbies", s);
+    const r = await post<GameView>(`${kit.api}/lobbies`, s);
     setBusy(false);
     if (r.ok) onCreated(r.data);
     else setError(r.message);
   };
   return (
     <div className="chess-form">
-      <Seg label="You play" value={s.side} set={set("side")} options={[["random", "Random"], ["w", "White"], ["b", "Black"]]} />
+      <Seg label="You play" value={s.side} set={set("side")} options={[["random", "Random"], ["w", kit.sides.w], ["b", kit.sides.b]]} />
       <Seg label="Time" value={s.time} set={set("time")} options={TIME_CONTROLS.map((t) => [t.id, t.label])} />
       <Seg label="Who can join" value={s.visibility} set={set("visibility")} options={[["public", "Public"], ["private", "Private"]]} />
       <Seg label="Rating" value={s.rated} set={set("rated")} options={[[true, "Rated"], [false, "Casual"]]} />
@@ -65,7 +66,6 @@ export function CreateForm({ onCreated }: { onCreated(v: GameView): void }) {
   );
 }
 
-const sideText = { white: "You'd play White", black: "You'd play Black", random: "Random sides" };
 
 /** Lobbies: make one, or join someone else's. While your own lobby waits, it shows here until someone joins. */
 export function Lobbies({ login, onGame, onBack }: { login: string; onGame(id: string): void; onBack(): void }) {
@@ -74,10 +74,12 @@ export function Lobbies({ login, onGame, onBack }: { login: string; onGame(id: s
   const [waiting, setWaiting] = useState<GameView | null>(null);
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const kit = useKit();
+  const sideText = { white: `You'd play ${kit.sides.w}`, black: `You'd play ${kit.sides.b}`, random: "Random sides" };
 
   const refresh = useCallback(async () => {
     try {
-      const res = await fetch("/api/chess/lobbies", { cache: "no-store" });
+      const res = await fetch(`${kit.api}/lobbies`, { cache: "no-store" });
       if (res.status === 401) return window.location.assign("/signin");
       const body = await res.json();
       if (!res.ok) return setError(body?.error?.message ?? "Can't load the lobbies.");
@@ -86,13 +88,13 @@ export function Lobbies({ login, onGame, onBack }: { login: string; onGame(id: s
       setError(null);
       if (l.mine?.status === "playing") onGame(l.mine.id);
       else if (l.mine && !waiting) {
-        const g = await fetch(`/api/chess/games/${l.mine.id}`, { cache: "no-store" });
+        const g = await fetch(`${kit.api}/games/${l.mine.id}`, { cache: "no-store" });
         if (g.ok) setWaiting((await g.json()) as GameView);
       }
     } catch {
       setError("Can't reach the server. Check your connection.");
     }
-  }, [onGame, waiting]);
+  }, [onGame, waiting, kit.api]);
 
   useEffect(() => {
     if (waiting) return;
@@ -102,7 +104,7 @@ export function Lobbies({ login, onGame, onBack }: { login: string; onGame(id: s
   }, [refresh, waiting]);
 
   const join = async (body: { id: string } | { code: string }) => {
-    const r = await post<GameView>("/api/chess/join", body);
+    const r = await post<GameView>(`${kit.api}/join`, body);
     if (r.ok) onGame(r.data.id);
     else setError(r.message);
   };
@@ -174,11 +176,12 @@ function Waiting({ lobby, onStart, onClosed }: { lobby: GameView; onStart(): voi
   const [view, setView] = useState(lobby);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const kit = useKit();
 
   useEffect(() => {
     const t = setInterval(async () => {
       try {
-        const res = await fetch(`/api/chess/games/${lobby.id}`, { cache: "no-store" });
+        const res = await fetch(`${kit.api}/games/${lobby.id}`, { cache: "no-store" });
         if (!res.ok) return;
         const v = (await res.json()) as GameView;
         setView(v);
@@ -189,15 +192,15 @@ function Waiting({ lobby, onStart, onClosed }: { lobby: GameView; onStart(): voi
       }
     }, LIST_POLL_MS);
     return () => clearInterval(t);
-  }, [lobby.id, onStart, onClosed]);
+  }, [lobby.id, onStart, onClosed, kit.api]);
 
-  const link = view.code ? `${typeof window === "undefined" ? "" : window.location.origin}/chess/join/${view.code}` : null;
+  const link = view.code ? `${typeof window === "undefined" ? "" : window.location.origin}${kit.page}/join/${view.code}` : null;
   const s = view.settings;
   return (
     <section className="card chess-lobbies">
       <h1>Waiting for an opponent…</h1>
       <p>
-        {TIME_CONTROLS.find((t) => t.id === s.time)!.label} · {s.rated ? "Rated" : "Casual"} · you play {s.side === "random" ? "a random side" : s.side === "w" ? "White" : "Black"}
+        {TIME_CONTROLS.find((t) => t.id === s.time)!.label} · {s.rated ? "Rated" : "Casual"} · you play {s.side === "random" ? "a random side" : s.side === "w" ? kit.sides.w : kit.sides.b}
         {s.takebacks ? " · takebacks on" : ""} · {s.visibility === "public" ? "listed for everyone" : "private"}
       </p>
       {view.code && link && (
@@ -218,7 +221,7 @@ function Waiting({ lobby, onStart, onClosed }: { lobby: GameView; onStart(): voi
       <button
         type="button"
         onClick={async () => {
-          const r = await post<GameView>(`/api/chess/games/${lobby.id}`, { action: "cancel" });
+          const r = await post<GameView>(`${kit.api}/games/${lobby.id}`, { action: "cancel" });
           if (r.ok) onClosed();
           else setError(r.message);
         }}
@@ -231,18 +234,19 @@ function Waiting({ lobby, onStart, onClosed }: { lobby: GameView; onStart(): voi
 
 /** /chess/join/<code>: join a friend's private lobby straight from their link. */
 export function JoinByCode({ code, login }: { code: string; login: string }) {
+  const kit = useKit();
   const [state, setState] = useState<{ kind: "joining" } | { kind: "game"; id: string } | { kind: "error"; message: string }>({ kind: "joining" });
   useEffect(() => {
-    post<GameView>("/api/chess/join", { code }).then((r) => setState(r.ok ? { kind: "game", id: r.data.id } : { kind: "error", message: r.message }));
-  }, [code]);
+    post<GameView>(`${kit.api}/join`, { code }).then((r) => setState(r.ok ? { kind: "game", id: r.data.id } : { kind: "error", message: r.message }));
+  }, [code, kit.api]);
   return (
     <main className="chess-page">
       {state.kind === "joining" && <p className="muted">Joining…</p>}
-      {state.kind === "game" && <LiveGame id={state.id} login={login} onExit={() => window.location.assign("/chess")} />}
+      {state.kind === "game" && <LiveGame id={state.id} login={login} onExit={() => window.location.assign(kit.page)} />}
       {state.kind === "error" && (
         <section className="card chess-lobbies">
           <p className="error">{state.message}</p>
-          <Link href="/chess">Go to chess</Link>
+          <a href={kit.page}>Go to {kit.title}</a>
         </section>
       )}
     </main>

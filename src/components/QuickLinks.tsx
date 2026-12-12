@@ -36,6 +36,10 @@ export function QuickLinks() {
       <Link href="/chess">
         <span>Chess</span>
       </Link>
+      {/* A full page load: the Chinese chess page needs its own headers to run the computer opponent. */}
+      <a href="/xiangqi">
+        <span>Chinese Chess</span>
+      </a>
       <Link href="/leaderboard">
         <span>Leaderboard</span>
       </Link>

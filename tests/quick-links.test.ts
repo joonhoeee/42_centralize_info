@@ -17,7 +17,7 @@ test("the list: intra first, then the five games, with the agreed addresses", ()
 test("every outside link opens in a new tab and cannot reach back into the dashboard", () => {
   const out = renderToStaticMarkup(createElement(QuickLinks));
   for (const l of QUICK_LINKS) expect(out).toContain(`<a href="${l.href}" target="_blank" rel="noopener noreferrer"`);
-  expect(out.match(/<a /g)).toHaveLength(QUICK_LINKS.length + 5);
+  expect(out.match(/<a /g)).toHaveLength(QUICK_LINKS.length + 6);
 });
 
 test("the leaderboard is part of this site: last, under the games, and opens in the same tab", () => {
@@ -29,7 +29,9 @@ test("the leaderboard is part of this site: last, under the games, and opens in 
   expect(out.indexOf("Black Hole Run")).toBeLessThan(out.indexOf("Moulinette Rush"));
   expect(out).toMatch(/<a href="\/chess"><span>Chess<\/span>/);
   expect(out.indexOf("Moulinette Rush")).toBeLessThan(out.indexOf(">Chess<"));
-  expect(out.indexOf(">Chess<")).toBeLessThan(out.indexOf("Leaderboard"));
+  expect(out).toMatch(/<a href="\/xiangqi"><span>Chinese Chess<\/span>/);
+  expect(out.indexOf(">Chess<")).toBeLessThan(out.indexOf("Chinese Chess"));
+  expect(out.indexOf("Chinese Chess")).toBeLessThan(out.indexOf("Leaderboard"));
   expect(out).toMatch(/<a href="\/leaderboard"><span>Leaderboard<\/span>/);
   expect(out.indexOf("Contexto")).toBeLessThan(out.indexOf("Leaderboard"));
 });

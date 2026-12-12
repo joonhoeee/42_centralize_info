@@ -43,6 +43,12 @@ type Props = {
   onMove(uci: string): void;
   /** Arrows drawn over the board, e.g. the better move in a review. */
   arrows?: Arrow[];
+  /** Whether to print the file letters and rank numbers on the board (off for a coordinates drill). */
+  coords?: boolean;
+  /** Squares to light up, e.g. the piece a puzzle hint points at. */
+  highlight?: string[];
+  /** Called with any square clicked, whether or not a move can be made (e.g. a coordinates drill). */
+  onSquare?(square: string): void;
   /** A small mark in the corner of one square, e.g. a move's grade in a review. */
   badge?: { square: string; node: React.ReactNode } | null;
 };
@@ -66,7 +72,7 @@ export function toggleMark(marks: Omit<Marks, "fen">, from: string, to: string):
  * The board: tap a piece then a square, or drag it. Legal squares are marked; a pawn reaching the end asks what it
  * becomes. Right-drag draws an arrow, right-click rings a square, and a left click clears them.
  */
-export function Board({ fen, orientation, movable, anySide = false, lastMove, onMove, arrows = [], badge = null }: Props) {
+export function Board({ fen, orientation, movable, anySide = false, lastMove, onMove, arrows = [], badge = null, highlight = [], onSquare, coords = true }: Props) {
   const chess = useMemo(() => new Chess(fen), [fen]);
   const [picked, setPicked] = useState<Square | null>(null);
   const [promoting, setPromoting] = useState<{ from: Square; to: Square } | null>(null);
@@ -123,6 +129,7 @@ export function Board({ fen, orientation, movable, anySide = false, lastMove, on
               targets.has(sq) && (piece ? "target capture" : "target"),
               lastMove && (lastMove[0] === sq || lastMove[1] === sq) && "last",
               marks.squares.includes(sq) && "marked",
+              highlight.includes(sq) && "hint",
             ]
               .filter(Boolean)
               .join(" ");
@@ -133,7 +140,10 @@ export function Board({ fen, orientation, movable, anySide = false, lastMove, on
                 type="button"
                 className={cls}
                 aria-label={label}
-                onClick={() => press(sq)}
+                onClick={() => {
+                  onSquare?.(sq);
+                  press(sq);
+                }}
                 onPointerDown={(e) => {
                   if (e.button === 2) return setMarkFrom(sq);
                   if (e.button === 0 && (marks.arrows.length || marks.squares.length)) setMarks({ fen, arrows: [], squares: [] });
@@ -159,8 +169,8 @@ export function Board({ fen, orientation, movable, anySide = false, lastMove, on
                   </span>
                 )}
                 {badge?.square === sq && <span className="csq-badge">{badge.node}</span>}
-                {f === 0 && <span className="coord rank">{rank}</span>}
-                {r === 7 && <span className="coord file">{file}</span>}
+                {coords && f === 0 && <span className="coord rank">{rank}</span>}
+                {coords && r === 7 && <span className="coord file">{file}</span>}
               </button>
             );
           }),
@@ -244,7 +254,7 @@ function ArrowShape({ arrow, orientation }: { arrow: Arrow; orientation: Side })
 }
 
 /** Copies the game, as PGN, to the clipboard. `pgn` is only built when pressed. */
-export function CopyPgnButton({ pgn }: { pgn(): string }) {
+export function CopyPgnButton({ pgn, label = "Copy PGN" }: { pgn(): string; label?: string }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   const copy = async () => {
     try {
@@ -257,7 +267,7 @@ export function CopyPgnButton({ pgn }: { pgn(): string }) {
   };
   return (
     <button type="button" onClick={copy} aria-live="polite">
-      {state === "copied" ? "Copied!" : state === "failed" ? "Couldn't copy" : "Copy PGN"}
+      {state === "copied" ? "Copied!" : state === "failed" ? "Couldn't copy" : label}
     </button>
   );
 }
