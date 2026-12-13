@@ -1,4 +1,4 @@
-// Chinese chess puzzles: generated with Fairy-Stockfish by scripts/build-xq-puzzles.mjs (there is no open xiangqi
+// Chinese chess puzzles: generated offline with Fairy-Stockfish (there is no open xiangqi
 // puzzle database). Same shape and conventions as the chess ones: `fen` is the position before the opponent's
 // move, `moves[0]` is that move, and the solver plays moves[1], moves[3], …
 import type { MoveCheck, Puzzle } from "../chess/puzzles";
